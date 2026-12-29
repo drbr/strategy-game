@@ -38,7 +38,10 @@ export function Holding({ label, player, holding, isActive, controls }: Props) {
             })}
             disabled={!controls || holding[type] === 0}
             onClick={() => controls?.onSelect(type)}
-            onPointerDown={(event) => controls?.onPointerDown(event, type)}
+            onPointerDown={(event) => {
+              // Unlike clicks, these events still happen when the button is disabled
+              if (holding[type] > 0) controls?.onPointerDown(event, type);
+            }}
             aria-label={`${type} pieces: ${count}`}
           >
             <span className="holding-piece" data-holding={getHoldingId(player, type)}>

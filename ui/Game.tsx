@@ -25,6 +25,8 @@ import {
   ARC_DELAY_MS,
   BUMP_DELAY_MS,
   BUMP_MS,
+  COMPUTER_HOLD_MS,
+  COMPUTER_THINKING_MS,
   FOCUS_MS,
   GRADUATE_DELAY_MS,
   getArc,
@@ -38,10 +40,6 @@ import {
 import { PieceToken } from './PieceToken';
 import { COMPUTER, HUMAN } from './players';
 import { useDrag } from './useDrag';
-
-const COMPUTER_THINKING_MS = 1500;
-/** How long the computer holds a piece over its square before dropping it */
-const COMPUTER_HOLD_MS = 500;
 
 /**
  * Plays a game from any starting state.

@@ -1,5 +1,9 @@
 import { Coordinate, PieceType, Player } from '../GameModel';
 
+/** How long the computer waits before it starts to move */
+export const COMPUTER_THINKING_MS = 1500;
+/** How long the computer holds a piece over its square before dropping it */
+export const COMPUTER_HOLD_MS = 500;
 /** How long to wait after a piece is placed, before the pieces around it get bumped */
 export const BUMP_DELAY_MS = 0;
 /** How long a bumped piece takes to move one square */
