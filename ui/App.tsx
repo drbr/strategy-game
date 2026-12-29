@@ -1,45 +1,66 @@
 import { useState } from 'react';
+import { getInitialGameState } from '../GameActions';
 import { Game } from './Game';
 import { SCENARIOS } from './scenarios';
 
-const DEFAULT_SCENARIO = 'new';
+/** Null if the URL doesn't have a scenario, not even an unknown one */
+function getScenarioParam(): string | null {
+  return new URLSearchParams(window.location.search).get('scenario');
+}
 
-function getScenarioFromUrl(): string {
-  const key = new URLSearchParams(window.location.search).get('scenario');
-  return key !== null && Object.hasOwn(SCENARIOS, key) ? key : DEFAULT_SCENARIO;
+function getScenarioFromUrl(): string | null {
+  const key = getScenarioParam();
+  return key !== null && Object.hasOwn(SCENARIOS, key) ? key : null;
+}
+
+function createGame(scenario: string | null) {
+  return scenario === null ? getInitialGameState() : SCENARIOS[scenario]!.createGame();
 }
 
 export function App() {
+  /** Null for a normal new game */
   const [scenario, setScenario] = useState(getScenarioFromUrl);
+  /** The menu is for trying things out, so it's hidden unless the URL has a scenario */
+  const [hasMenu, setHasMenu] = useState(() => getScenarioParam() !== null);
   const [gameNumber, setGameNumber] = useState(0);
-  const [initialState, setInitialState] = useState(() => SCENARIOS[scenario]!.createGame());
+  const [initialState, setInitialState] = useState(() => createGame(scenario));
 
-  const start = (key: string) => {
+  const start = (key: string | null) => {
+    setScenario(key);
+    setInitialState(createGame(key));
+    setGameNumber(gameNumber + 1);
+  };
+
+  const chooseScenario = (key: string | null) => {
     const url = new URL(window.location.href);
-    if (key === DEFAULT_SCENARIO) url.searchParams.delete('scenario');
+    if (key === null) url.searchParams.delete('scenario');
     else url.searchParams.set('scenario', key);
     window.history.replaceState(null, '', url);
-
-    setScenario(key);
-    setInitialState(SCENARIOS[key]!.createGame());
-    setGameNumber(gameNumber + 1);
+    setHasMenu(key !== null);
+    start(key);
   };
 
   return (
     <>
       <header>
-        <label>
-          Start from{' '}
-          <select value={scenario} onChange={(event) => start(event.target.value)}>
-            {Object.entries(SCENARIOS).map(([key, { name }]) => (
-              <option key={key} value={key}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {hasMenu && (
+          <label>
+            Start from{' '}
+            <select
+              value={scenario ?? ''}
+              onChange={(event) => chooseScenario(event.target.value || null)}
+            >
+              <option value="">New game</option>
+              {Object.entries(SCENARIOS).map(([key, { name }]) => (
+                <option key={key} value={key}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button type="button" onClick={() => start(scenario)}>
-          Restart
+          {scenario === null ? 'New Game' : 'Restart'}
         </button>
       </header>
       {/* A new key discards everything from the previous game */}

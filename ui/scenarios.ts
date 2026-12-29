@@ -1,5 +1,5 @@
 import { PIECE_COUNT } from '../Defaults';
-import { doNextAction, enqueueAction, getInitialGameState } from '../GameActions';
+import { doNextAction, enqueueAction } from '../GameActions';
 import { GameState, Piece, PieceType, Player } from '../GameModel';
 
 const PIECES: Record<string, Piece | null> = {
@@ -60,9 +60,8 @@ function afterPlacing(game: GameState, pieceType: PieceType, x: number, y: numbe
 
 export type Scenario = { name: string; createGame: () => GameState };
 
-/** Game states to start from. The keys are used in the URL, as in `?scenario=bumps`. */
+/** Game states to start from, instead of a new game. The keys are used in the URL, as in `?scenario=bumps`. */
 export const SCENARIOS: Record<string, Scenario> = {
-  new: { name: 'New game', createGame: getInitialGameState },
   bumps: {
     name: 'Lots to bump',
     createGame: () =>

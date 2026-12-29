@@ -20,6 +20,10 @@ export const test = base.extend<{ failOnPageErrors: void }>({
 
 export { expect };
 
+export async function openNewGame(page: Page): Promise<void> {
+  await page.goto('/');
+}
+
 export async function openScenario(page: Page, scenario: string): Promise<void> {
   await page.goto(`/?scenario=${scenario}`);
 }

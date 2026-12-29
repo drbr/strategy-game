@@ -23,6 +23,7 @@ import {
   getGraduateButton,
   getSquare,
   getStack,
+  openNewGame,
   openScenario,
   pointAt,
   test,
@@ -128,7 +129,7 @@ test.describe("the computer's turn", () => {
     // The first and last squares are the closest to its holding and the furthest from it
     for (const choice of [0, 0.99]) {
       await fixComputerChoice(page, choice);
-      await openScenario(page, 'new');
+      await openNewGame(page);
       await getStack(page, 'You', 'small').click();
       await getSquare(page, 3, 2).click();
       await page.locator('.is-moving-play').waitFor();

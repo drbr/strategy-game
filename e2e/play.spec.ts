@@ -1,3 +1,4 @@
+import { PIECE_COUNT } from '../Defaults';
 import { SCENARIOS } from '../ui/scenarios';
 import {
   clickAt,
@@ -13,6 +14,7 @@ import {
   getSquare,
   getStack,
   moveTo,
+  openNewGame,
   openScenario,
   pointAt,
   test,
@@ -26,11 +28,41 @@ test.describe('scenarios', () => {
       await expect(page.getByLabel('Start from')).toHaveValue(key);
     });
   }
+
+  test('without one, it is a new game with no menu', async ({ page }) => {
+    await openNewGame(page);
+    await expectCount(page, 'You', 'small', PIECE_COUNT);
+    await expect(page.getByLabel('Start from')).toHaveCount(0);
+    await dragAndDrop(page, 'small', 2, 2);
+    await expectCount(page, 'You', 'small', PIECE_COUNT - 1);
+    await page.getByRole('button', { name: 'New Game' }).click();
+    await expectCount(page, 'You', 'small', PIECE_COUNT);
+    await expect(page).toHaveURL('/');
+  });
+
+  test('choosing a new game removes it from the URL, which hides the menu', async ({ page }) => {
+    await openScenario(page, 'bumps');
+    await page.getByLabel('Start from').selectOption('New game');
+    await expect(page).toHaveURL('/');
+    await expectCount(page, 'You', 'small', PIECE_COUNT);
+    await expect(page.getByLabel('Start from')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'New Game' })).toBeVisible();
+  });
+
+  test('an unknown one is a new game, with the menu', async ({ page }) => {
+    await openScenario(page, 'unknown');
+    await expectCount(page, 'You', 'small', PIECE_COUNT);
+    await expect(page.getByRole('button', { name: 'New Game' })).toBeVisible();
+    await page.getByLabel('Start from').selectOption('bumps');
+    await expect(page).toHaveURL('/?scenario=bumps');
+    await expect(page.getByRole('button', { name: 'Restart' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New Game' })).toHaveCount(0);
+  });
 });
 
 test.describe('placing a piece', () => {
   test('dropping it plays it, and then the computer plays', async ({ page }) => {
-    await openScenario(page, 'new');
+    await openNewGame(page);
     await expectCount(page, 'You', 'small', 8);
     await dragAndDrop(page, 'small', 2, 2);
     await expectCount(page, 'You', 'small', 7);
@@ -68,7 +100,7 @@ test.describe('placing a piece', () => {
   });
 
   test('is not possible for a type with none left', async ({ page }) => {
-    await openScenario(page, 'new');
+    await openNewGame(page);
     await expect(getStack(page, 'You', 'large')).toBeDisabled();
     await dragOver(page, 'large', getSquare(page, 3, 3));
     await expect(page.locator('.drag-piece')).toHaveCount(0);
@@ -293,7 +325,7 @@ test.describe('on a phone', () => {
   });
 
   test('pieces can be dragged by touch', async ({ page }) => {
-    await openScenario(page, 'new');
+    await openNewGame(page);
     const from = await getCenter(getStack(page, 'You', 'small'));
     const to = await getCenter(getSquare(page, 1, 1));
     const client = await page.context().newCDPSession(page);
