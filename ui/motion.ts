@@ -1,9 +1,16 @@
 import { Coordinate, PieceType, Player } from '../GameModel';
 
 /**
- * How long the computer waits before it starts to move. The Monte Carlo opponent spends this time
- * searching, so it also gets stronger if this is longer.
+ * How long the hard Monte Carlo opponent searches for its move. More time makes it stronger. It moves as
+ * soon as it's done, which can be earlier if there's nothing left to figure out.
  */
+export const HARD_SEARCH_MS = 1400;
+/**
+ * How many simulations the easy Monte Carlo opponent does for each move. More makes it stronger. The
+ * hard one does about 30,000 on a fast computer.
+ */
+export const EASY_SIMULATIONS = 200;
+/** How long the random and easy opponents pretend to think, since they choose almost instantly */
 export const COMPUTER_THINKING_MS = 1500;
 /** How long the computer holds a piece over its square before dropping it */
 export const COMPUTER_HOLD_MS = 500;

@@ -1,5 +1,5 @@
 import { PIECE_COUNT } from '../Defaults';
-import { COMPUTER_THINKING_MS } from '../ui/motion';
+import { HARD_SEARCH_MS } from '../ui/motion';
 import { SCENARIOS } from '../ui/scenarios';
 import {
   chooseOpponent,
@@ -63,7 +63,7 @@ test.describe('scenarios', () => {
 });
 
 test.describe('opponents', () => {
-  for (const name of ['Random', 'Monte Carlo Tree Search']) {
+  for (const name of ['Random', 'Monte Carlo (easy)', 'Monte Carlo (hard)']) {
     test(`${name} plays, and is still chosen in the next game`, async ({ page }) => {
       await openNewGame(page);
       await chooseOpponent(page, name);
@@ -80,7 +80,7 @@ test.describe('opponents', () => {
     await dragAndDrop(page, 'small', 2, 2);
     await expectStatus(page, /thinking/);
     await chooseOpponent(page, 'Random');
-    await chooseOpponent(page, 'Monte Carlo Tree Search');
+    await chooseOpponent(page, 'Monte Carlo (hard)');
     await expectCount(page, 'Computer', 'small', PIECE_COUNT - 1);
     await expectStatus(page, /^Your turn/);
 
@@ -89,7 +89,7 @@ test.describe('opponents', () => {
     await page.getByRole('button', { name: 'New Game' }).click();
     await expectStatus(page, /^Your turn/);
     // The computer must not play in the new game what it was thinking about in the old one
-    await page.waitForTimeout(COMPUTER_THINKING_MS + 500);
+    await page.waitForTimeout(HARD_SEARCH_MS + 500);
     await expectCount(page, 'Computer', 'small', PIECE_COUNT);
     await dragAndDrop(page, 'small', 2, 2);
     await expectCount(page, 'Computer', 'small', PIECE_COUNT - 1);

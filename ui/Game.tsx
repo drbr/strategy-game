@@ -33,7 +33,6 @@ import {
   BUMP_MS,
   CELEBRATE_EASING,
   COMPUTER_HOLD_MS,
-  COMPUTER_THINKING_MS,
   DROP_EASING,
   FOCUS_EASING,
   FOCUS_MS,
@@ -120,14 +119,10 @@ export function Game({
       schedule(duration, finishAction);
     } else if (game.nextTurn === COMPUTER) {
       const thinking = new AbortController();
-      const minimumWait = new Promise<void>((resolve) => schedule(COMPUTER_THINKING_MS, resolve));
-      void Promise.all([chooseAction(game, thinking.signal), minimumWait]).then(([chosen]) => {
+      void chooseAction(game, thinking.signal).then((chosen) => {
         if (!thinking.signal.aborted) setGame(enqueueAction(game, chosen));
       });
-      return () => {
-        thinking.abort();
-        timers.forEach((timer) => window.clearTimeout(timer));
-      };
+      return () => thinking.abort();
     }
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [game, action, chooseAction]);
