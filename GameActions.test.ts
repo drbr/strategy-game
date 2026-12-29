@@ -5,9 +5,9 @@ import {
   enqueueAction,
   getAdacentPieceLinesOnBoard,
   getInitialGameState,
-  isGraduateActionValid,
+  isGraduateLineActionValid,
   isPlacePieceActionValid,
-  validateAdjacentPieces,
+  validateAdjacentPieceLine,
 } from './GameActions';
 import { Coordinate, GameAction, GameState, Piece, Player } from './GameModel';
 
@@ -31,6 +31,7 @@ function gameWithBoard(...rows: string[]): GameState {
     board: rows.map((row) => [...row].map(pieceFromChar)),
     playerHoldings: { A: { small: 0, large: 0 }, B: { small: 0, large: 0 } },
     actionQueue: [],
+    decision: null,
     completed: false,
     nextTurn: 'A',
   };
@@ -43,8 +44,8 @@ function coords(...pairs: [number, number][]): Coordinate[] {
 
 /** The same game, but finished. */
 function completedGame(game: GameState): GameState {
-  const { board, boardSize, playerHoldings, actionQueue } = game;
-  return { board, boardSize, playerHoldings, actionQueue, completed: true, winner: 'A' };
+  const { board, boardSize, playerHoldings, actionQueue, decision } = game;
+  return { board, boardSize, playerHoldings, actionQueue, decision, completed: true, winner: 'A' };
 }
 
 const FULL_BOARD = gameWithBoard('aaaa', 'aaaa', 'aaaa', 'aaaa');
@@ -85,7 +86,7 @@ describe('enqueueAction', () => {
     location: { x: 0, y: 0 },
   };
   const second: GameAction = {
-    type: 'graduate',
+    type: 'graduateLine',
     player: 'B',
     pieces: coords([0, 0], [0, 1], [0, 2]),
   };
@@ -154,13 +155,17 @@ describe('getAdacentPieceLinesOnBoard', () => {
 describe('validateAdjacentPieces', () => {
   it('accepts every line found by getAdacentPieceLinesOnBoard', () => {
     for (const line of getAdacentPieceLinesOnBoard(FULL_BOARD, 'A')) {
-      expect(validateAdjacentPieces(FULL_BOARD, line)).toEqual({ player: 'A', small: 3, large: 0 });
+      expect(validateAdjacentPieceLine(FULL_BOARD, line)).toEqual({
+        player: 'A',
+        small: 3,
+        large: 0,
+      });
     }
   });
 
   it('counts each type, with the pieces in any order', () => {
     const game = gameWithBoard('..b', '.B.', 'b..');
-    expect(validateAdjacentPieces(game, coords([1, 1], [2, 0], [0, 2]))).toEqual({
+    expect(validateAdjacentPieceLine(game, coords([1, 1], [2, 0], [0, 2]))).toEqual({
       player: 'B',
       small: 2,
       large: 1,
@@ -169,13 +174,13 @@ describe('validateAdjacentPieces', () => {
 
   it('does not reorder the array it is given', () => {
     const pieces = coords([0, 2], [0, 0], [0, 1]);
-    validateAdjacentPieces(FULL_BOARD, pieces);
+    validateAdjacentPieceLine(FULL_BOARD, pieces);
     expect(pieces).toEqual(coords([0, 2], [0, 0], [0, 1]));
   });
 
   it('accepts a single piece as a line with itself', () => {
     const game = gameWithBoard('.A', '..');
-    expect(validateAdjacentPieces(game, coords([0, 1]))).toEqual({
+    expect(validateAdjacentPieceLine(game, coords([0, 1]))).toEqual({
       player: 'A',
       small: 0,
       large: 1,
@@ -190,12 +195,12 @@ describe('validateAdjacentPieces', () => {
     { name: 'a repeated piece', pieces: coords([0, 0], [0, 0], [0, 1]) },
     { name: 'a location off the board', pieces: coords([0, 2], [0, 3], [0, 4]) },
   ])('rejects $name', ({ pieces }) => {
-    expect(validateAdjacentPieces(FULL_BOARD, pieces)).toBe(false);
+    expect(validateAdjacentPieceLine(FULL_BOARD, pieces)).toBe(false);
   });
 
   it.each(['aba', 'aab', 'aa.', '.aa'])('rejects the row %s', (row) => {
     const game = gameWithBoard(row, '...', '...');
-    expect(validateAdjacentPieces(game, coords([0, 0], [0, 1], [0, 2]))).toBe(false);
+    expect(validateAdjacentPieceLine(game, coords([0, 0], [0, 1], [0, 2]))).toBe(false);
   });
 });
 
@@ -251,11 +256,11 @@ describe('isPlacePieceActionValid', () => {
   });
 });
 
-describe('isGraduateActionValid', () => {
+describe('isGraduateLineActionValid', () => {
   const SIZE = WINNING_ROW_SIZE;
 
   const canGraduate = (game: GameState, player: Player, pieces: Coordinate[]) =>
-    isGraduateActionValid(game, { type: 'graduate', player, pieces });
+    isGraduateLineActionValid(game, { type: 'graduateLine', player, pieces });
 
   /** A board with `row` at x = 0, and every other space empty. */
   const gameWithRow = (row: string) =>

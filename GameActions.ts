@@ -1,5 +1,13 @@
-import { WINNING_ROW_SIZE } from './Defaults';
-import { Coordinate, GameAction, GameState, Piece, Player, PieceInventory } from './GameModel';
+import { PIECE_COUNT, WINNING_ROW_SIZE } from './Defaults';
+import {
+  Coordinate,
+  GameAction,
+  GameState,
+  Piece,
+  Player,
+  PieceInventory,
+  PieceType,
+} from './GameModel';
 import { assertUnreachable } from './utils';
 
 export function getInitialGameState(boardSize: number, pieceCount: number): GameState {
@@ -12,6 +20,7 @@ export function getInitialGameState(boardSize: number, pieceCount: number): Game
     nextTurn: 'A',
     actionQueue: [],
     board: blankBoard,
+    decision: null,
     playerHoldings: {
       A: { small: pieceCount, large: 0 },
       B: { small: pieceCount, large: 0 },
@@ -43,12 +52,6 @@ const LINE_DIRECTIONS: Coordinate[] = [
   { x: 0, y: 1 },
   { x: 1, y: 1 },
   { x: 1, y: -1 },
-];
-
-/** All 8 directions around a piece, for bumping */
-const BUMP_DIRECTIONS: Coordinate[] = [
-  ...LINE_DIRECTIONS,
-  ...LINE_DIRECTIONS.map<Coordinate>(({ x, y }) => ({ x: -x, y: -y })),
 ];
 
 /**
@@ -84,7 +87,7 @@ export function getAdacentPieceLinesOnBoard(game: GameState, player: Player): Co
  *
  * Returns the owner and the number of pieces of each type, or `false` if the set is not valid.
  */
-export function validateAdjacentPieces(
+export function validateAdjacentPieceLine(
   game: GameState,
   coords: Coordinate[],
 ): ({ player: Player } & PieceInventory) | false {
@@ -115,6 +118,26 @@ export function validateAdjacentPieces(
   return { player: firstPiece.owner, ...counts };
 }
 
+function getAllPiecesOnBoardForPlayer(
+  game: GameState,
+  player: Player,
+): { location: Coordinate; pieceType: PieceType }[] {
+  // Find and return all pieces on the board for the given player
+}
+
+/** All 8 directions around a piece, for bumping */
+const BUMP_DIRECTIONS: Coordinate[] = [
+  ...LINE_DIRECTIONS,
+  ...LINE_DIRECTIONS.map<Coordinate>(({ x, y }) => ({ x: -x, y: -y })),
+];
+
+function bump(game: GameState, placedPiece: { type: PieceType; location: Coordinate }) {
+  // After placing a piece, every adjacent piece (in each of 8 BUMP_DIRECTIONS) gets bumped one square further
+  // in that direction. Pieces can get bumped off the board, in which case they go back to the
+  // player's inventory. If there is already a piece in the bump destination, the piece doesn't move.
+  // A placed small piece will not bump large pieces, but every other piece size combination will get bumped.
+}
+
 export function isPlacePieceActionValid(
   game: GameState,
   action: GameAction & { type: 'placePiece' },
@@ -129,17 +152,32 @@ export function isPlacePieceActionValid(
   return true;
 }
 
-export function isGraduateActionValid(
+export function isGraduateLineActionValid(
   game: GameState,
-  action: GameAction & { type: 'graduate' },
+  action: GameAction & { type: 'graduateLine' },
 ): boolean {
   if (game.completed) return false;
   if (action.pieces.length !== WINNING_ROW_SIZE) return false;
 
-  const validated = validateAdjacentPieces(game, action.pieces);
+  const validated = validateAdjacentPieceLine(game, action.pieces);
   if (!validated) return false;
 
   return validated.player === action.player && validated.small > 0;
+}
+
+export function isGraduateSinglePieceActionValid(
+  game: GameState,
+  action: GameAction & { type: 'graduateSinglePiece' },
+): boolean {
+  if (game.completed) return false;
+  const allPieces = getAllPiecesOnBoardForPlayer(game, action.player);
+  return allPieces.length === PIECE_COUNT;
+}
+
+export function isPlayerWin(game: GameState): boolean {
+  // Return true if either:
+  // - there exists a line of adjacent pieces for player of all large pieces
+  // - all player's pieces (PIECE_COUNT of them) are on the board and they are all large
 }
 
 export function doNextAction(game: GameState): GameState {
@@ -150,27 +188,46 @@ export function doNextAction(game: GameState): GameState {
   switch (action.type) {
     case 'placePiece':
       return placePiece(gameWithDequeued, action);
-    case 'graduate':
-      return graduate(gameWithDequeued, action);
+    case 'graduateLine':
+      return graduateLine(gameWithDequeued, action);
+    case 'graduateSinglePiece':
+      return graduateSinglePiece(gameWithDequeued, action);
     default:
       return assertUnreachable(action);
   }
 }
 
 function placePiece(game: GameState, action: GameAction & { type: 'placePiece' }): GameState {
-  throw new Error('placePiece is not implemented');
+  // verify action is valid. If not, throw. Caller should have validated the action before making
+  // it.
+  // - Place a piece as indicated. Decrement the player's inventory accordingly.
+  // - Then, call bump() to bump the pieces.
+  // - After this, check for win conditions (adjacent row with all large pieces) and update the game
+  //   state accordingly if either player has won.
+  // - Finally, if no player has won, we'll check for graduation candidates: adjacent rows of pieces
+  //   with not all large (can use the same list we found above), or if all pieces are on the board.
+  //   If there are no candidates, do nothing, the turn is over. If there is exactly one choice,
+  //   enqueue a "graduate" action with that set of pieces. If there is more than one, we'll need to
+  //   put the game into a special state where we ask the player which one to choose, and then
+  //   enqueue a "graduate" action with the chosen set. Use the "decision" state for this. It can be
+  //   either a line, or, if all pieces are on the board, a single piece (large or small).
 }
 
-function graduate(game: GameState, action: GameAction & { type: 'graduate' }): GameState {
-  throw new Error('graduate is not implemented');
+function graduateLine(game: GameState, action: GameAction & { type: 'graduateLine' }): GameState {
+  // Verify action is valid; if not, throw. We'll assume that the game is not complete if we get here,
+  // hence at least one of the pieces is small.
+  // "Graduating" a line means to change all the small pieces into large, and remove them from the board.
+  // So, remove the pieces from the line from the board, and increment the player's holding by that number of large pieces.
 }
 
-/*
-Order of a move:
-- Verify move is valid (game cannot be complete)
-- Place piece
-- Do bumps
-- Check for win (action player)
-- Check for win (other player)
-- Check for graduations, allow player to choose if needed
-*/
+function graduateSinglePiece(
+  game: GameState,
+  action: GameAction & { type: 'graduateSinglePiece' },
+): GameState {
+  // First, verify the action is valid; if not, throw.
+  //
+  // Graduating a single piece can happen only when all the pieces are on the board. The player
+  // may choose any one of them to return to their holding. If it's a large, it goes back as normal,
+  // but if it's a small, it goes back to their holding as a large. Remove the given piece and return
+  // it to the player's holding as a large.
+}

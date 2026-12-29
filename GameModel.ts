@@ -6,23 +6,29 @@ export type PieceInventory = { [P in PieceType]: number };
 export type PlayerHoldings = { [P in Player]: PieceInventory };
 
 export type GameBoard = (Piece | null)[][];
-
 export type Coordinate = { x: number; y: number };
+
+export type PlacePieceAction = { piece: Piece; location: Coordinate };
+export type GraduateLineAction = { pieces: Coordinate[] };
+export type GraduateSinglePieceAction = { singlePiece: Coordinate };
+export type GameAction = { player: Player } & (
+  | ({ type: 'placePiece' } & PlacePieceAction)
+  | ({ type: 'graduateLine' } & GraduateLineAction)
+  | ({ type: 'graduateSinglePiece' } & GraduateSinglePieceAction)
+);
+export type GameActionType = GameAction['type'];
+
+export type DecisionState = {
+  type: 'chooseGraduationCandidate';
+  candidates: (GraduateLineAction | 'singlePiece')[];
+};
+export type DecisionType = DecisionState['type'];
 
 export type GameState = {
   boardSize: number;
   board: GameBoard;
   playerHoldings: PlayerHoldings;
   actionQueue: GameAction[];
-} & ({ completed: false; nextTurn: Player } | { completed: true; winner: Player });
-
-export type PlacePieceAction = { piece: Piece; location: Coordinate };
-
-export type GraduateAction = { pieces: Coordinate[] };
-
-export type GameAction = { player: Player } & (
-  | ({ type: 'placePiece' } & PlacePieceAction)
-  | ({ type: 'graduate' } & GraduateAction)
-);
-
-export type GameActionType = GameAction['type'];
+} & ({ completed: false; nextTurn: Player } | { completed: true; winner: Player }) & {
+    decision: DecisionState | null;
+  };
