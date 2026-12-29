@@ -52,4 +52,4 @@ export const OPPONENTS: Record<string, { name: string; chooseAction: ChooseActio
   hard: { name: 'Monte Carlo (hard)', chooseAction: createSearch({ ms: HARD_SEARCH_MS }) },
 };
 
-export const DEFAULT_OPPONENT = 'hard';
+export const DEFAULT_OPPONENT = 'easy';
