@@ -83,7 +83,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'choose-any': {
     name: 'Choose a line or any piece',
     createGame: () =>
-      afterPlacing(drawGame(['a.....', '..a..b', '...aa.', '.b....', '.....a', 'A.a..b']), 'small', 2, 0),
+      afterPlacing(drawGame(['a.....', '..a..b', '...aA.', '.b....', '.....a', 'A.a..b']), 'small', 2, 0),
   },
   'computer-chooses': {
     name: 'Computer chooses a line',
