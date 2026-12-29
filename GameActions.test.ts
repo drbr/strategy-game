@@ -5,6 +5,7 @@ import {
   enqueueAction,
   getAdacentPieceLinesOnBoard,
   getAllPiecesOnBoardForPlayer,
+  getBumps,
   getInitialGameState,
   isGraduateLineActionValid,
   isGraduateSinglePieceActionValid,
@@ -331,6 +332,25 @@ describe('getAllPiecesOnBoardForPlayer', () => {
       { location: { x: 0, y: 0 }, pieceType: 'small' },
       { location: { x: 2, y: 1 }, pieceType: 'large' },
     ]);
+  });
+});
+
+describe('getBumps', () => {
+  it('returns where each piece would go, without bumping it', () => {
+    const game = gameWithBoard('.a..', 'bB..', '..b.', '....');
+    const before = structuredClone(game);
+    const location = { x: 1, y: 2 };
+    // The large piece at (1, 1) is blocked, and wouldn't be bumped by a small one anyway
+    expect(getBumps(game, { pieceType: 'small', location })).toEqual([
+      { piece: PIECES.b, from: { x: 2, y: 2 }, to: { x: 3, y: 2 } },
+      { piece: PIECES.a, from: { x: 0, y: 1 }, to: null },
+    ]);
+    expect(game).toEqual(before);
+  });
+
+  it('leaves out pieces that are blocked', () => {
+    const game = gameWithBoard('.Bb.', '....', '....', '....');
+    expect(getBumps(game, { pieceType: 'large', location: { x: 0, y: 0 } })).toEqual([]);
   });
 });
 

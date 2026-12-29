@@ -1,0 +1,432 @@
+:root {
+  --page: #f3f6fa;
+  --ink: #16263d;
+  --ink-soft: #54657d;
+  --rule: #cfd9e6;
+  --board: #1f57a8;
+  --square: #3f7dd4;
+  --orange: #f58a1f;
+  --orange-edge: #b5560a;
+  --gray: #c3c9d1;
+  --gray-edge: #6d7683;
+  --highlight: #ffe27a;
+
+  color: var(--ink);
+  background: var(--page);
+  font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  /* For bump easings that overshoot the edge of the board on a narrow screen */
+  overflow-x: clip;
+}
+
+#root {
+  --board-width: min(100vw - 24px, 560px, max(300px, 100vh - 350px));
+  width: var(--board-width);
+  margin: 0 auto;
+  padding: 12px 0 24px;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 8px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+button,
+select {
+  font: inherit;
+  color: var(--ink);
+}
+
+header label {
+  display: grid;
+  gap: 2px;
+}
+
+header select {
+  max-width: 190px;
+}
+
+header button,
+header select,
+.controls button {
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: white;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Holdings */
+
+.holding {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 6px 0;
+}
+
+.holding h2 {
+  width: 76px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.holding.is-active h2 {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+
+.holding-stack {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.holding-stack:not(:disabled) {
+  cursor: grab;
+}
+
+.holding-stack.is-selected {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+.holding-stack.is-empty {
+  opacity: 0.3;
+}
+
+.holding-piece {
+  position: relative;
+  width: 52px;
+  aspect-ratio: 1;
+}
+
+.holding-count {
+  min-width: 1ch;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pieces */
+
+.token {
+  position: absolute;
+  inset: 24%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.token-large {
+  inset: 9%;
+}
+
+/* A second ring, so that the types differ by more than just size */
+.token-large::after {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  border: 3px solid var(--edge);
+  border-radius: 50%;
+}
+
+.token-A {
+  --edge: var(--orange-edge);
+  background: var(--orange);
+}
+
+.token-B {
+  --edge: var(--gray-edge);
+  background: var(--gray);
+}
+
+.token {
+  box-shadow:
+    inset 0 0 0 2px var(--edge),
+    0 3px 0 var(--edge);
+}
+
+.drag-piece {
+  position: fixed;
+  z-index: 10;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(1.1);
+  pointer-events: none;
+}
+
+/* Board. The border is wide enough to show arrows for pieces that get bumped off. */
+
+.board {
+  --border: calc(45% / (var(--size) + 0.9));
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 20px;
+  background: var(--board);
+}
+
+.squares {
+  position: absolute;
+  inset: var(--border);
+  display: grid;
+  grid-template-columns: repeat(var(--size), 1fr);
+  grid-template-rows: repeat(var(--size), 1fr);
+}
+
+.square {
+  min-width: 0;
+  padding: 0;
+  border: 2px solid var(--board);
+  border-radius: 12px;
+  background: var(--square);
+}
+
+.square:not(:disabled):hover,
+.square-target {
+  background: #7fb0f2;
+}
+
+.square-highlighted,
+.square-highlighted:not(:disabled):hover {
+  background: var(--highlight);
+}
+
+/* Highlights fade in and out, but drop targets change right away to keep up with the pointer */
+.square-highlighted,
+.board:not(.is-dragging) .square:disabled {
+  transition: background-color var(--focus-ms);
+}
+
+.square:focus-visible {
+  outline-color: white;
+  outline-offset: -5px;
+}
+
+.board-piece {
+  position: absolute;
+  left: calc(var(--x) * 100% / var(--size));
+  top: calc(var(--y) * 100% / var(--size));
+  width: calc(100% / var(--size));
+  aspect-ratio: 1;
+  pointer-events: none;
+  transition: opacity var(--focus-ms);
+
+  /* Pieces that were just bumped are new elements, so without this they'd skip the transition */
+  @starting-style {
+    opacity: 1;
+  }
+}
+
+.board-piece.is-faded {
+  opacity: 0.4;
+}
+
+.board-piece.is-dropped {
+  animation: place 180ms ease-out;
+}
+
+.board-piece.is-moving {
+  z-index: 3;
+}
+
+.board-piece.is-moving-bump {
+  z-index: 1;
+}
+
+/* The large piece that a small piece turns into */
+.grown {
+  position: absolute;
+  inset: 0;
+  animation: grow 450ms ease-in-out var(--focus-ms) backwards;
+}
+
+/* Two rings that spread out from a graduating piece, one after the other */
+.graduate-rings::before,
+.graduate-rings::after {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  border: 4px solid var(--highlight);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ring 700ms ease-out var(--focus-ms);
+}
+
+.graduate-rings::after {
+  animation-delay: calc(var(--focus-ms) + 300ms);
+}
+
+@keyframes place {
+  from {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes ring {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+/* Starts at the same size as the small piece that it covers */
+@keyframes grow {
+  from {
+    transform: scale(0.63);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+
+.arrows {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+  transition: opacity var(--fade-ms);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.arrows.is-leaving {
+  opacity: 0;
+}
+
+.arrow {
+  fill: white;
+  stroke: var(--ink);
+  stroke-width: 0.035;
+  stroke-linejoin: round;
+}
+
+.arrow-off {
+  fill: var(--highlight);
+}
+
+/* Controls */
+
+.controls {
+  min-height: 150px;
+}
+
+.status {
+  margin: 4px 0 12px;
+  font-size: 17px;
+}
+
+.status.is-final {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.controls .primary {
+  padding: 8px 20px;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: white;
+  font-weight: 600;
+}
+
+.controls .primary:disabled {
+  border-color: var(--rule);
+  background: var(--rule);
+  color: var(--ink-soft);
+}
+
+.chooser {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.chooser-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.controls .option {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  font-size: 14px;
+}
+
+.controls .option.is-selected {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.mini-board {
+  width: 76px;
+  border-radius: 6px;
+  background: var(--board);
+}
+
+.mini-A {
+  fill: var(--orange);
+  opacity: 0.45;
+}
+
+.mini-B {
+  fill: var(--gray);
+  opacity: 0.35;
+}
+
+.mini-board .is-marked {
+  opacity: 1;
+  stroke: var(--highlight);
+  stroke-width: 0.16;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-piece,
+  .graduate-rings::before,
+  .graduate-rings::after {
+    animation: none !important;
+    transition: none;
+  }
+}

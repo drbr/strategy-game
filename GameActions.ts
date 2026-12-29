@@ -8,6 +8,7 @@ import {
   Player,
   PieceInventory,
   PieceType,
+  PlacePieceAction,
 } from './GameModel';
 import { assertUnreachable } from './utils';
 
@@ -166,36 +167,41 @@ const BUMP_DIRECTIONS: Coordinate[] = [
   ...LINE_DIRECTIONS.map<Coordinate>(({ x, y }) => ({ x: -x, y: -y })),
 ];
 
+/** The movement of a single bumped piece. `to` is null if it gets bumped off the board. */
+export type Bump = { piece: Piece; from: Coordinate; to: Coordinate | null };
+
 /**
+ * Returns the bumps that placing a piece would cause, whether or not it has been placed yet.
+ *
  * After placing a piece, every adjacent piece (in each of 8 BUMP_DIRECTIONS) gets bumped one square
  * further in that direction. Pieces can get bumped off the board, in which case they go back to
  * their owner's inventory. If there is already a piece in the bump destination, the piece doesn't
  * move. A placed small piece will not bump large pieces, but every other piece size combination will
  * get bumped.
  *
- * The order of the directions doesn't matter: every destination is two squares from the placed piece,
+ * The bumps are independent of each other: every destination is two squares from the placed piece,
  * so no bump can fill or empty a square that another one depends on.
  */
-function bump(game: GameState, placedPiece: { type: PieceType; location: Coordinate }): GameState {
-  const { x, y } = placedPiece.location;
-  let result = game;
-
-  for (const { x: dx, y: dy } of BUMP_DIRECTIONS) {
+export function getBumps(game: GameState, { pieceType, location }: PlacePieceAction): Bump[] {
+  const { x, y } = location;
+  return BUMP_DIRECTIONS.flatMap(({ x: dx, y: dy }) => {
     const from: Coordinate = { x: x + dx, y: y + dy };
     const to: Coordinate = { x: x + 2 * dx, y: y + 2 * dy };
 
-    const piece = getPieceAtLocation(result, from);
-    if (!piece) continue;
-    if (placedPiece.type === 'small' && piece.type === 'large') continue;
-    if (getPieceAtLocation(result, to)) continue;
+    const piece = getPieceAtLocation(game, from);
+    if (!piece) return [];
+    if (pieceType === 'small' && piece.type === 'large') return [];
+    if (getPieceAtLocation(game, to)) return [];
 
-    result = setPieceAtLocation(result, from, null);
-    result = isLocationOnBoard(result, to)
-      ? setPieceAtLocation(result, to, piece)
-      : adjustHolding(result, piece.owner, piece.type, 1);
-  }
+    return [{ piece, from, to: isLocationOnBoard(game, to) ? to : null }];
+  });
+}
 
-  return result;
+function applyBump(game: GameState, { piece, from, to }: Bump): GameState {
+  const removed = setPieceAtLocation(game, from, null);
+  return to
+    ? setPieceAtLocation(removed, to, piece)
+    : adjustHolding(removed, piece.owner, piece.type, 1);
 }
 
 export function isPlacePieceActionValid(
@@ -333,7 +339,7 @@ function placePiece(game: GameState, action: GameAction & { type: 'placePiece' }
 
   let result = setPieceAtLocation(game, location, { type: pieceType, owner: player });
   result = adjustHolding(result, player, pieceType, -1);
-  result = bump(result, { type: pieceType, location });
+  result = getBumps(result, action).reduce(applyBump, result);
 
   // Bumping can complete a line for either player, or for both at once, which is a tie
   const otherPlayer = getOtherPlayer(player);
