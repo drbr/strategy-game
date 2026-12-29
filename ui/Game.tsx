@@ -19,16 +19,28 @@ import {
 } from '../GameModel';
 import { Board, classes, isSameLocation } from './Board';
 import { BumpPreview } from './BumpArrows';
-import { GraduationChoice, GraduationChooser } from './GraduationChooser';
+import {
+  GraduationChoice,
+  Spot,
+  getChoiceAt,
+  getChoicesFor,
+  getChosenPieces,
+  isSameChoice,
+} from './graduation';
 import { Holding } from './Holding';
 import {
   ARC_DELAY_MS,
   BUMP_DELAY_MS,
   BUMP_MS,
+  CELEBRATE_EASING,
   COMPUTER_HOLD_MS,
   COMPUTER_THINKING_MS,
+  DROP_EASING,
+  FOCUS_EASING,
   FOCUS_MS,
   GRADUATE_DELAY_MS,
+  HIGHLIGHT_MS,
+  RING_EASING,
   getArc,
   getCenter,
   getHoldingRect,
@@ -41,6 +53,16 @@ import { PieceToken } from './PieceToken';
 import { COMPUTER, HUMAN } from './players';
 import { useDrag } from './useDrag';
 
+/** The animation settings that the CSS uses */
+const ANIMATION_STYLE = {
+  '--focus-ms': `${FOCUS_MS}ms`,
+  '--focus-easing': FOCUS_EASING,
+  '--highlight-ms': `${HIGHLIGHT_MS}ms`,
+  '--drop-easing': DROP_EASING,
+  '--celebrate-easing': CELEBRATE_EASING,
+  '--ring-easing': RING_EASING,
+} as CSSProperties;
+
 /**
  * Plays a game from any starting state.
  *
@@ -48,11 +70,13 @@ import { useDrag } from './useDrag';
  * The next action in the state's queue is what's being animated. When its animation is done, the
  * action is applied.
  */
-export function Game({ initialState, easing }: { initialState: GameState; easing: string }) {
+export function Game({ initialState }: { initialState: GameState }) {
   const [game, setGame] = useState(initialState);
   const [selected, setSelected] = useState<PieceType | null>(null);
-  const [hovered, setHovered] = useState<Coordinate | null>(null);
+  const [hovered, setHovered] = useState<Spot | null>(null);
   const [choice, setChoice] = useState<GraduationChoice | null>(null);
+  /** Whether they just clicked the hovered square, and haven't left it since then */
+  const [isHoverDone, setIsHoverDone] = useState(false);
   /**
    * How far along the computer's action is. There's no progress for it until its piece arrives over
    * its square. Once the piece is dropped, everything is the same as for the human.
@@ -107,6 +131,8 @@ export function Game({ initialState, easing }: { initialState: GameState; easing
       setGame(enqueueAction(game, nextAction));
       setSelected(null);
       setChoice(null);
+      // The squares are about to be disabled, so they won't notice when the mouse leaves
+      setHovered(null);
     },
     [game],
   );
@@ -123,26 +149,8 @@ export function Game({ initialState, easing }: { initialState: GameState; easing
   const confirmChoice = () => {
     if (choice?.type === 'line') {
       act({ type: 'graduateLine', player: HUMAN, pieces: choice.pieces });
-    } else if (choice?.location) {
+    } else if (choice) {
       act({ type: 'graduateSinglePiece', player: HUMAN, singlePiece: choice.location });
-    }
-  };
-
-  /** Picks the next choice that includes the piece, so that clicking again gets to all of them */
-  const choosePiece = (location: Coordinate) => {
-    if (!decision) return;
-    const lines = decision.candidates.flatMap((candidate) =>
-      candidate !== 'singlePiece' &&
-      candidate.pieces.some((piece) => isSameLocation(piece, location))
-        ? [candidate.pieces]
-        : [],
-    );
-    if (choice?.type === 'singlePiece' || lines.length === 0) {
-      setChoice({ type: 'singlePiece', location });
-    } else {
-      const current = lines.findIndex((pieces) => pieces === choice?.pieces);
-      const next = lines[(current + 1) % lines.length];
-      if (next) setChoice({ type: 'line', pieces: next });
     }
   };
 
@@ -156,9 +164,22 @@ export function Game({ initialState, easing }: { initialState: GameState; easing
         candidate.pieces.some((piece) => isSameLocation(piece, location)),
     );
   };
-  const clickSquare = (location: Coordinate) => {
-    if (decision) return choosePiece(location);
-    if (selected) place(selected, location);
+  const clickSquare = (spot: Spot) => {
+    if (decision) {
+      setChoice(getChoiceAt(decision.candidates, spot, choice));
+      // Show what they chose, instead of what clicking again would choose
+      setHovered(spot);
+      setIsHoverDone(true);
+    } else if (selected) {
+      place(selected, spot.location);
+    }
+  };
+
+  const hover = (spot: Spot | null) => {
+    if (!spot || !hovered || !isSameLocation(spot.location, hovered.location)) {
+      setIsHoverDone(false);
+    }
+    setHovered(spot);
   };
 
   // The piece that's on the board but not in the game state yet, because it's still being animated
@@ -173,7 +194,7 @@ export function Game({ initialState, easing }: { initialState: GameState; easing
     // Like the human's arrows, the computer's appear when its piece is over the square
     if (placing && computerStep !== 'arrived') return null;
     const pieceType = drag?.pieceType ?? selected;
-    const location = drag ? dropTarget : hovered;
+    const location = drag ? dropTarget : (hovered?.location ?? null);
     const previewed: PlacePieceAction | null =
       placing ??
       (pieceType && location && isValidPlacement(pieceType, location)
@@ -186,6 +207,15 @@ export function Game({ initialState, easing }: { initialState: GameState; easing
 
   /** The pieces that are graduating, or that the human is about to graduate */
   const focused = decision ? getChosenPieces(choice) : graduating;
+  const hoveredChoice =
+    decision && hovered && !isHoverDone
+      ? getChoiceAt(decision.candidates, hovered, choice)
+      : null;
+  const hasOtherChoices =
+    decision !== null &&
+    getChosenPieces(choice).some(
+      (location) => getChoicesFor(decision.candidates, location).length > 1,
+    );
 
   const getVisibleHolding = (player: Player): PieceInventory => {
     const holding = game.playerHoldings[player];
@@ -194,10 +224,7 @@ export function Game({ initialState, easing }: { initialState: GameState; easing
   };
 
   return (
-    <main
-      className="game"
-      style={{ '--focus-ms': `${FOCUS_MS}ms` } as CSSProperties}
-    >
+    <main className="game" style={ANIMATION_STYLE}>
       <Holding
         label="Computer"
         player={COMPUTER}
@@ -218,16 +245,18 @@ export function Game({ initialState, easing }: { initialState: GameState; easing
         }
         bumps={placing ? getBumps(game, placing) : []}
         isBumping={isBumping}
-        easing={easing}
         bumpPreview={getBumpPreview()}
         isDragging={drag !== null}
         dropTarget={dropTarget}
+        isChoosing={decision !== null}
         highlighted={focused.length > 0 ? focused : getWinningPieces(game)}
+        hoveredChoice={isSameChoice(hoveredChoice, choice) ? [] : getChosenPieces(hoveredChoice)}
         graduating={graduating}
-        isFocusedOnHighlighted={focused.length > 0}
+        isFocusedOnHighlighted={graduating.length > 0}
         canClick={canClickSquare}
         onClick={clickSquare}
-        onHover={setHovered}
+        onHover={hover}
+        onBlur={() => setHovered((spot) => (spot?.offset ? spot : null))}
       />
 
       <Holding
@@ -249,16 +278,12 @@ export function Game({ initialState, easing }: { initialState: GameState; easing
 
       <div className="controls">
         <p className={classes('status', { 'is-final': game.completed })} role="status">
-          {getStatus(game, selected !== null)}
+          {getStatus(game, selected !== null, hasOtherChoices)}
         </p>
         {decision && (
-          <GraduationChooser
-            board={game.board}
-            candidates={decision.candidates}
-            choice={choice}
-            onChoose={setChoice}
-            onConfirm={confirmChoice}
-          />
+          <button type="button" className="primary" disabled={!choice} onClick={confirmChoice}>
+            Graduate
+          </button>
         )}
       </div>
 
@@ -330,11 +355,6 @@ function getBumpDuration(
   return BUMP_DELAY_MS + BUMP_MS + Math.max(0, ...returnDurations);
 }
 
-function getChosenPieces(choice: GraduationChoice | null): Coordinate[] {
-  if (choice?.type === 'line') return choice.pieces;
-  return choice?.location ? [choice.location] : [];
-}
-
 /** The pieces that won the game: either lines of large pieces, or else all of the pieces */
 function getWinningPieces(game: GameState): Coordinate[] {
   if (!game.completed) return [];
@@ -349,7 +369,7 @@ function getWinningPieces(game: GameState): Coordinate[] {
   });
 }
 
-function getStatus(game: GameState, hasSelection: boolean): string {
+function getStatus(game: GameState, hasSelection: boolean, hasOtherChoices: boolean): string {
   if (game.completed) {
     if (game.winner === 'tie') return "It's a tie!";
     return game.winner === HUMAN ? 'You win!' : 'The computer wins.';
@@ -363,6 +383,7 @@ function getStatus(game: GameState, hasSelection: boolean): string {
   }
   if (!isHuman) return action ? 'The computer plays.' : 'The computer is thinking…';
   if (action) return 'Bump!';
+  if (hasOtherChoices) return 'Pick a piece again for other options.';
   if (game.decision) return 'Choose what to graduate.';
   if (hasSelection) return 'Choose a square for your piece.';
   return 'Your turn. Drag a piece onto the board.';

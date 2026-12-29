@@ -1,9 +1,11 @@
 import { SCENARIOS } from '../ui/scenarios';
 import {
+  clickAt,
   dragAndDrop,
   dragOver,
   expect,
   expectCount,
+  expectSquares,
   expectStatus,
   getArrows,
   getCenter,
@@ -12,6 +14,7 @@ import {
   getStack,
   moveTo,
   openScenario,
+  pointAt,
   test,
 } from './helpers';
 
@@ -116,9 +119,8 @@ test.describe('placing a piece', () => {
 test.describe('graduating', () => {
   test('one of two crossing lines', async ({ page }) => {
     await openScenario(page, 'choose-line');
-    await expect(page.locator('.option')).toHaveCount(2);
     await expect(getGraduateButton(page)).toBeDisabled();
-    await page.getByRole('button', { name: 'Line 2' }).click();
+    await getSquare(page, 2, 4).click();
     await expect(page.locator('.square-highlighted')).toHaveCount(3);
     await getGraduateButton(page).click();
     await expectCount(page, 'You', 'large', 3);
@@ -131,15 +133,10 @@ test.describe('graduating', () => {
     await expect(getArrows(page)).toHaveCount(0);
     await page.mouse.up();
 
-    const highlighted = page.locator('.square-highlighted');
-    for (const [name, columns] of [
-      ['Line 1', [0, 1, 2]],
-      ['Line 2', [1, 2, 3]],
-    ] as const) {
-      await page.getByRole('button', { name }).click();
-      await expect(highlighted).toHaveCount(3);
-      for (const x of columns) await expect(getSquare(page, x, 2)).toHaveClass(/highlighted/);
-    }
+    await getSquare(page, 0, 2).click();
+    await expectSquares(page, 'square-highlighted', ['0,2', '1,2', '2,2']);
+    await getSquare(page, 3, 2).click();
+    await expectSquares(page, 'square-highlighted', ['1,2', '2,2', '3,2']);
 
     await getGraduateButton(page).click();
     await expectCount(page, 'You', 'large', 3);
@@ -150,12 +147,96 @@ test.describe('graduating', () => {
 
   test('a single piece', async ({ page }) => {
     await openScenario(page, 'choose-any');
-    await page.getByRole('button', { name: 'One piece' }).click();
     await getSquare(page, 2, 5).click();
     await expect(page.locator('.square-highlighted')).toHaveCount(1);
     await getGraduateButton(page).click();
     await expectCount(page, 'You', 'large', 1);
     await expect(getSquare(page, 2, 5)).toHaveAccessibleName(/empty/);
+  });
+
+  test('hovering shows the whole line that clicking chooses', async ({ page }) => {
+    const row = ['2,2', '3,2', '4,2'];
+    const column = ['2,2', '2,3', '2,4'];
+    await openScenario(page, 'choose-line');
+    await pointAt(page, 4, 2, 0.4, 0.4);
+    await expectSquares(page, 'square-hovered', row);
+    await pointAt(page, 2, 3);
+    await expectSquares(page, 'square-hovered', column);
+    // The corner is part of both lines
+    await pointAt(page, 2, 2, 0, 0.3);
+    await expectSquares(page, 'square-hovered', column);
+    await pointAt(page, 2, 2, 0.3, 0);
+    await expectSquares(page, 'square-hovered', row);
+
+    await clickAt(page, 2, 2, 0.3, 0);
+    await expectSquares(page, 'square-highlighted', row);
+    // Moving within the square doesn't cover up what they just chose
+    await pointAt(page, 2, 2, 0.2, 0);
+    await expectSquares(page, 'square-hovered', []);
+    // The other line shows completely, including the piece that's in the chosen line too
+    await pointAt(page, 2, 3);
+    await expectSquares(page, 'square-hovered', column);
+    await expectSquares(page, 'square-highlighted', row);
+    await expect(page.locator('.is-faded')).toHaveCount(0);
+
+    await pointAt(page, 0, 0);
+    await expectSquares(page, 'square-hovered', []);
+  });
+
+  test('hovering over four in a row shows the closest three', async ({ page }) => {
+    await openScenario(page, 'four-in-a-row');
+    await dragAndDrop(page, 'small', 2, 2);
+    await expectStatus(page, 'Choose what to graduate.');
+    for (const x of [0, 1, 2, 3]) {
+      await pointAt(page, x, 2);
+      const first = x < 2 ? 0 : 1;
+      await expectSquares(page, 'square-hovered', [0, 1, 2].map((i) => `${first + i},2`));
+    }
+  });
+
+  test('hovering chooses between a line and one of its pieces', async ({ page }) => {
+    const row = ['2,2', '3,2', '4,2'];
+    await openScenario(page, 'choose-any');
+    await pointAt(page, 3, 2);
+    await expectSquares(page, 'square-hovered', ['3,2']);
+    await pointAt(page, 3, 2, 0.4, 0);
+    await expectSquares(page, 'square-hovered', row);
+    await pointAt(page, 2, 5, 0.4, 0);
+    await expectSquares(page, 'square-hovered', ['2,5']);
+
+    await clickAt(page, 3, 2, 0.4, 0);
+    await expectSquares(page, 'square-highlighted', row);
+    // After coming back to a piece that's already chosen, it shows the next choice
+    await pointAt(page, 0, 1);
+    await pointAt(page, 3, 2, 0.4, 0);
+    await expectSquares(page, 'square-hovered', ['3,2']);
+  });
+
+  test('clicking a piece again goes through its choices', async ({ page }) => {
+    const row = ['2,2', '3,2', '4,2'];
+    await openScenario(page, 'choose-any');
+    await clickAt(page, 3, 2);
+    for (const expected of [['3,2'], row, ['3,2']]) {
+      await expectSquares(page, 'square-highlighted', expected);
+      await expectSquares(page, 'square-hovered', []);
+      await clickAt(page, 3, 2);
+    }
+  });
+
+  test('the keyboard goes through the choices for a piece', async ({ page }) => {
+    const row = ['2,2', '3,2', '4,2'];
+    await openScenario(page, 'choose-any');
+    await page.keyboard.press('Tab');
+    for (let i = 0; i < 20; i++) {
+      if (await getSquare(page, 3, 2).evaluate((square) => square === document.activeElement)) break;
+      await page.keyboard.press('Tab');
+    }
+    await expectSquares(page, 'square-hovered', row);
+    await page.keyboard.press('Enter');
+    await expectSquares(page, 'square-highlighted', row);
+    await expectSquares(page, 'square-hovered', []);
+    await page.keyboard.press('Enter');
+    await expectSquares(page, 'square-highlighted', ['3,2']);
   });
 
   test('a line, for the computer', async ({ page }) => {
@@ -193,6 +274,23 @@ test.describe('finishing the game', () => {
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+
+  test('a line can be graduated by touch', async ({ page }) => {
+    await openScenario(page, 'choose-line');
+    for (const expected of [
+      ['2,2', '3,2', '4,2'],
+      ['2,2', '2,3', '2,4'],
+      ['2,2', '3,2', '4,2'],
+    ]) {
+      const { x, y } = await getCenter(getSquare(page, 2, 2));
+      await page.touchscreen.tap(x + 10, y);
+      await expectSquares(page, 'square-highlighted', expected);
+      await expectSquares(page, 'square-hovered', []);
+    }
+    await expect(getGraduateButton(page)).toBeInViewport({ ratio: 1 });
+    await getGraduateButton(page).tap();
+    await expectCount(page, 'You', 'large', 3);
+  });
 
   test('pieces can be dragged by touch', async ({ page }) => {
     await openScenario(page, 'new');

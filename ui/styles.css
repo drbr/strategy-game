@@ -211,20 +211,31 @@ button:not(:disabled) {
   background: var(--square);
 }
 
-.square:not(:disabled):hover,
+.board:not(.is-choosing) .square:not(:disabled):hover,
 .square-target {
   background: #7fb0f2;
 }
 
-.square-highlighted,
-.square-highlighted:not(:disabled):hover {
+.square-highlighted {
   background: var(--highlight);
 }
 
 /* Highlights fade in and out, but drop targets change right away to keep up with the pointer */
 .square-highlighted,
 .board:not(.is-dragging) .square:disabled {
-  transition: background-color var(--focus-ms);
+  transition: background-color var(--focus-ms) var(--focus-easing);
+}
+
+/*
+ * Everything that clicking would choose to graduate, even if some of it is already chosen. This
+ * doesn't use :hover, because then the square under the mouse would change before the others.
+ */
+.square.square-hovered {
+  background: #7fb0f2;
+}
+
+.board.is-choosing .square {
+  transition: background-color var(--highlight-ms) var(--focus-easing);
 }
 
 .square:focus-visible {
@@ -239,7 +250,7 @@ button:not(:disabled) {
   width: calc(100% / var(--size));
   aspect-ratio: 1;
   pointer-events: none;
-  transition: opacity var(--focus-ms);
+  transition: opacity var(--focus-ms) var(--focus-easing);
 
   /* Pieces that were just bumped are new elements, so without this they'd skip the transition */
   @starting-style {
@@ -252,7 +263,7 @@ button:not(:disabled) {
 }
 
 .board-piece.is-dropped {
-  animation: place 180ms ease-out;
+  animation: place 180ms var(--drop-easing);
 }
 
 .board-piece.is-moving {
@@ -267,7 +278,7 @@ button:not(:disabled) {
 .grown {
   position: absolute;
   inset: 0;
-  animation: grow 450ms ease-in-out var(--focus-ms) backwards;
+  animation: grow 450ms var(--celebrate-easing) var(--focus-ms) backwards;
 }
 
 /* Two rings that spread out from a graduating piece, one after the other */
@@ -279,7 +290,7 @@ button:not(:disabled) {
   border: 4px solid var(--highlight);
   border-radius: 50%;
   opacity: 0;
-  animation: ring 700ms ease-out var(--focus-ms);
+  animation: ring 700ms var(--ring-easing) var(--focus-ms);
 }
 
 .graduate-rings::after {
@@ -347,8 +358,9 @@ button:not(:disabled) {
 
 /* Controls */
 
+/* Always leaves space for the button, so that the page doesn't move when it appears */
 .controls {
-  min-height: 150px;
+  min-height: 100px;
 }
 
 .status {
@@ -373,53 +385,6 @@ button:not(:disabled) {
   border-color: var(--rule);
   background: var(--rule);
   color: var(--ink-soft);
-}
-
-.chooser {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.chooser-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.controls .option {
-  display: grid;
-  gap: 4px;
-  padding: 6px;
-  font-size: 14px;
-}
-
-.controls .option.is-selected {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 2px var(--ink);
-}
-
-.mini-board {
-  width: 76px;
-  border-radius: 6px;
-  background: var(--board);
-}
-
-.mini-A {
-  fill: var(--orange);
-  opacity: 0.45;
-}
-
-.mini-B {
-  fill: var(--gray);
-  opacity: 0.35;
-}
-
-.mini-board .is-marked {
-  opacity: 1;
-  stroke: var(--highlight);
-  stroke-width: 0.16;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,13 +2,19 @@ import { CSSProperties, useLayoutEffect, useRef } from 'react';
 import { Coordinate, Piece } from '../GameModel';
 import {
   ARC_DELAY_MS,
+  ARC_EASING,
   BUMP_DELAY_MS,
+  BUMP_EASING,
   BUMP_MS,
+  CELEBRATE_EASING,
   CELEBRATE_MS,
   FOCUS_MS,
   GRADUATE_DELAY_MS,
+  GRADUATE_EASING,
+  PLAY_EASING,
   Point,
   SHRINK_DELAY_MS,
+  SHRINK_EASING,
   SHRINK_MS,
   getArc,
   getArcPoints,
@@ -23,8 +29,6 @@ import { PieceToken } from './PieceToken';
 
 /** Held pieces look slightly bigger. This matches the pieces that the human drags. */
 const HELD_SCALE = 1.1;
-/** For pieces that go back to their holding, which speed up as they leave */
-const RETURN_EASING = 'ease-in';
 /** Makes both types of pieces into dots of about the same size */
 const DOT_SCALE = { small: 0.35, large: 0.22 };
 
@@ -42,26 +46,19 @@ type Props = {
   boardSize: number;
   className: string;
   motion: Motion | null;
-  /** The CSS easing for playing and bumping pieces */
-  easing: string;
 };
 
 /** A piece on a square of the board. */
-export function BoardPiece({ piece, location, boardSize, className, motion, easing }: Props) {
+export function BoardPiece({ piece, location, boardSize, className, motion }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   // The objects are new on every render, so compare them by value to not restart the animation
-  const inputs = JSON.stringify({ piece, location, boardSize, motion, easing });
+  const inputs = JSON.stringify({ piece, location, boardSize, motion });
 
   useLayoutEffect(() => {
     const squares = ref.current?.parentElement?.getBoundingClientRect();
     if (!ref.current || !squares || !motion) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const animations = animate(ref.current, squares, motion, {
-      piece,
-      location,
-      boardSize,
-      easing,
-    });
+    const animations = animate(ref.current, squares, motion, { piece, location, boardSize });
     return () => animations.forEach((animation) => animation.cancel());
   }, [inputs]);
 
@@ -86,10 +83,7 @@ function animate(
   element: HTMLElement,
   squares: DOMRect,
   motion: Motion,
-  { piece, location, boardSize, easing }: Pick<
-    Props,
-    'piece' | 'location' | 'boardSize' | 'easing'
-  >,
+  { piece, location, boardSize }: Pick<Props, 'piece' | 'location' | 'boardSize'>,
 ): Animation[] {
   const squareSize = squares.width / boardSize;
   const home = getSquareCenter(squares, boardSize, location);
@@ -107,7 +101,7 @@ function animate(
       return [
         element.animate([inHolding, { transform: transformTo(home, HELD_SCALE) }], {
           duration: getPlayMs(holdingCenter, home, squareSize),
-          easing,
+          easing: PLAY_EASING,
           fill: 'forwards',
         }),
       ];
@@ -120,7 +114,7 @@ function animate(
       const destination = getSquareCenter(squares, boardSize, to);
       const bump = element.animate(
         [{ transform: 'none' }, { transform: transformTo(destination, 1) }],
-        { delay: BUMP_DELAY_MS, duration: BUMP_MS, easing, fill: 'forwards' },
+        { delay: BUMP_DELAY_MS, duration: BUMP_MS, easing: BUMP_EASING, fill: 'forwards' },
       );
       if (!motion.isOffBoard) return [bump];
 
@@ -132,7 +126,12 @@ function animate(
           { transform: transformTo(destination, 1) },
           { transform: transformTo(destination, dotScale) },
         ],
-        { delay: bumpedAt + SHRINK_DELAY_MS, duration: SHRINK_MS, easing: 'ease-in-out', fill: 'forwards' },
+        {
+          delay: bumpedAt + SHRINK_DELAY_MS,
+          duration: SHRINK_MS,
+          easing: SHRINK_EASING,
+          fill: 'forwards',
+        },
       );
       const keyframes = getArcPoints(arc).map((point) => ({
         transform: transformTo(point, dotScale),
@@ -143,7 +142,7 @@ function animate(
         element.animate(keyframes, {
           delay: bumpedAt + ARC_DELAY_MS,
           duration: arc.ms,
-          easing: RETURN_EASING,
+          easing: ARC_EASING,
           fill: 'forwards',
         }),
       ];
@@ -154,12 +153,17 @@ function animate(
       return [
         element.animate(
           [{ transform: 'none' }, { transform: 'scale(1.2)', offset: 0.5 }, celebrated],
-          { delay: FOCUS_MS, duration: CELEBRATE_MS * 0.7, easing: 'ease-in-out', fill: 'forwards' },
+          {
+            delay: FOCUS_MS,
+            duration: CELEBRATE_MS * 0.7,
+            easing: CELEBRATE_EASING,
+            fill: 'forwards',
+          },
         ),
         element.animate([celebrated, inHolding], {
           delay: GRADUATE_DELAY_MS,
           duration: getGraduateMs(home, holdingCenter, squareSize),
-          easing: RETURN_EASING,
+          easing: GRADUATE_EASING,
           fill: 'forwards',
         }),
       ];

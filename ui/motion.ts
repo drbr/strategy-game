@@ -16,6 +16,8 @@ export const SHRINK_MS = 200;
 export const ARC_DELAY_MS = SHRINK_DELAY_MS + SHRINK_MS + 100;
 /** How long the board takes to fade its focus to the graduating pieces, before they change */
 export const FOCUS_MS = 300;
+/** Squares changing color while the human chooses what to graduate, both for hovering and choosing */
+export const HIGHLIGHT_MS = 150;
 /** How long a piece is shown graduating on its square, before it moves */
 export const CELEBRATE_MS = 800;
 /** When a graduating piece starts to travel back to its holding */
@@ -27,6 +29,28 @@ const PLAY_SQUARES_PER_SECOND = 4;
 const GRADUATE_SQUARES_PER_SECOND = 14;
 /** How fast pieces that were bumped off the board go back to their holding */
 const ARC_SQUARES_PER_SECOND = 10;
+
+// These can be any CSS easing, such as 'linear' or 'cubic-bezier(0.3, 0, 0.3, 1)'
+
+/** The computer moving a piece from its holding to the board */
+export const PLAY_EASING = 'ease-in-out';
+/** A piece settling onto its square when it's dropped */
+export const DROP_EASING = 'ease-in-out';
+/** Pieces getting bumped */
+export const BUMP_EASING = 'ease-in-out';
+/** Pieces shrinking to a dot, after being bumped off the board */
+export const SHRINK_EASING = 'ease-in-out';
+/** Dots going back to their holding */
+export const ARC_EASING = 'ease-in';
+/** The board fading its focus to the graduating pieces, and back. Also for `HIGHLIGHT_MS`. */
+export const FOCUS_EASING = 'ease-in-out';
+/** Graduating pieces getting bigger on their square */
+export const CELEBRATE_EASING = 'ease-in-out';
+/** The rings that spread out from graduating pieces */
+export const RING_EASING = 'ease-in-out';
+/** Graduated pieces going back to their holding */
+export const GRADUATE_EASING = 'ease-in';
+
 const ARC_STEPS = 32;
 /** The width of the board's border, in squares. This matches `--border` in the CSS. */
 const BORDER_SQUARES = 0.45;

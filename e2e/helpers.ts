@@ -85,6 +85,30 @@ export async function moveTo(page: Page, target: Locator): Promise<void> {
   await page.mouse.move(x, y, { steps: 5 });
 }
 
+/** Moves the mouse to a place on a square. The offset is from its middle, in squares. */
+export async function pointAt(page: Page, x: number, y: number, dx = 0, dy = 0): Promise<void> {
+  const box = await getSquare(page, x, y).boundingBox();
+  if (!box) throw new Error('The square is not visible');
+  await page.mouse.move(box.x + box.width * (0.5 + dx), box.y + box.height * (0.5 + dy));
+}
+
+export async function clickAt(page: Page, x: number, y: number, dx = 0, dy = 0): Promise<void> {
+  await pointAt(page, x, y, dx, dy);
+  await page.mouse.down();
+  await page.mouse.up();
+}
+
+/** Checks exactly which squares have a class. The squares are like "2,0", in reading order. */
+export async function expectSquares(page: Page, className: string, squares: string[]) {
+  await expect
+    .poll(() =>
+      page
+        .locator(`.square.${className}`)
+        .evaluateAll((all) => all.map((square) => square.getAttribute('data-square'))),
+    )
+    .toEqual(squares);
+}
+
 export async function dragAndDrop(page: Page, pieceType: PieceType, x: number, y: number) {
   await dragOver(page, pieceType, getSquare(page, x, y));
   await page.mouse.up();

@@ -1,16 +1,22 @@
 import { Page } from '@playwright/test';
 import {
   ARC_DELAY_MS,
+  ARC_EASING,
   BUMP_DELAY_MS,
+  BUMP_EASING,
   BUMP_MS,
   COMPUTER_HOLD_MS,
   COMPUTER_THINKING_MS,
   FOCUS_MS,
   GRADUATE_DELAY_MS,
+  GRADUATE_EASING,
+  HIGHLIGHT_MS,
   SHRINK_DELAY_MS,
+  SHRINK_EASING,
   SHRINK_MS,
 } from '../ui/motion';
 import {
+  clickAt,
   expect,
   fixComputerChoice,
   getCenter,
@@ -18,6 +24,7 @@ import {
   getSquare,
   getStack,
   openScenario,
+  pointAt,
   test,
 } from './helpers';
 
@@ -82,8 +89,8 @@ function getAnimations(page: Page, selector: string) {
         return { x: x + width / 2, y: y + height / 2, width };
       };
       const timings = animations.map((animation) => {
-        const { delay, duration, endTime } = animation.effect!.getComputedTiming();
-        return { delay: delay!, duration: Number(duration), endTime: Number(endTime) };
+        const { delay, duration, endTime, easing } = animation.effect!.getComputedTiming();
+        return { delay: delay!, duration: Number(duration), endTime: Number(endTime), easing };
       });
       return {
         timings,
@@ -148,19 +155,50 @@ test('pieces bumped off the board shrink, wait, and go back to their holdings', 
   pieces.forEach(({ timings, start, end }, i) => {
     const bumpedAt = BUMP_DELAY_MS + BUMP_MS;
     expect(timings).toMatchObject([
-      { delay: BUMP_DELAY_MS, duration: BUMP_MS },
-      { delay: bumpedAt + SHRINK_DELAY_MS, duration: SHRINK_MS },
-      { delay: bumpedAt + ARC_DELAY_MS },
+      { delay: BUMP_DELAY_MS, duration: BUMP_MS, easing: BUMP_EASING },
+      { delay: bumpedAt + SHRINK_DELAY_MS, duration: SHRINK_MS, easing: SHRINK_EASING },
+      { delay: bumpedAt + ARC_DELAY_MS, easing: ARC_EASING },
     ]);
     expect(end.width).toBeLessThan(start.width / 2);
     expect(getDistance(end, holdings[i]!)).toBeLessThan(1);
   });
 });
 
+test('squares of a line change color together, and always for the same time', async ({ page }) => {
+  await openScenario(page, 'choose-line');
+  const changes = [
+    () => pointAt(page, 3, 2), // blue
+    () => clickAt(page, 3, 2), // to yellow
+    () => pointAt(page, 2, 3), // the other line to blue, including the yellow corner
+    () => pointAt(page, 0, 0), // back to the colors before that
+  ];
+  for (const change of changes) {
+    await page.evaluate(() => {
+      const events: { square: string; time: number; duration: number }[] = [];
+      Object.assign(window, { transitions: events });
+      document.ontransitionrun = (event) => {
+        const { square } = (event.target as HTMLElement).dataset;
+        const [animation] = (event.target as HTMLElement).getAnimations();
+        if (!square || !animation) return;
+        const duration = Number(animation.effect!.getTiming().duration);
+        events.push({ square, time: Number(animation.timeline!.currentTime), duration });
+      };
+    });
+    await change();
+    await page.waitForTimeout(HIGHLIGHT_MS + 100);
+    const events = await page.evaluate(
+      () => (window as never as { transitions: { time: number; duration: number }[] }).transitions,
+    );
+    expect(events.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(events.map(({ time }) => time)).size).toBe(1);
+    for (const { duration } of events) expect(duration).toBe(HIGHLIGHT_MS);
+  }
+});
+
 test.describe('graduating pieces', () => {
   test('go back to the holding at the same speed for any distance', async ({ page }) => {
     await openScenario(page, 'choose-line');
-    await page.getByRole('button', { name: 'Line 1' }).click();
+    await getSquare(page, 4, 2).click();
     await getGraduateButton(page).click();
 
     const holding = await getCenter(getStack(page, 'You', 'large').locator('[data-holding]'));
@@ -168,7 +206,7 @@ test.describe('graduating pieces', () => {
     expect(pieces).toHaveLength(3);
     const speeds = pieces.map(({ timings, start, end }) => {
       const flight = timings.at(-1)!;
-      expect(flight.delay).toBe(GRADUATE_DELAY_MS);
+      expect(flight).toMatchObject({ delay: GRADUATE_DELAY_MS, easing: GRADUATE_EASING });
       expect(getDistance(end, holding)).toBeLessThan(1);
       return getDistance(start, end) / flight.duration;
     });
@@ -181,7 +219,6 @@ test.describe('graduating pieces', () => {
   ]) {
     test(`get bigger on their square first (${type})`, async ({ page }) => {
       await openScenario(page, 'choose-any');
-      await page.getByRole('button', { name: 'One piece' }).click();
       await getSquare(page, x, y).click();
       await getGraduateButton(page).click();
 
