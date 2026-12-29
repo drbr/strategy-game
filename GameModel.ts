@@ -1,23 +1,29 @@
-type Piece = 'small' | 'large';
+export type PieceType = 'small' | 'large';
+export type Player = 'A' | 'B';
+export type Piece = { type: PieceType; owner: Player };
 
-type GameBoard<Size extends number> = Piece[Size][Size];
+export type PlayerHolding = { [P in PieceType]: number };
+export type PlayerHoldings = { [P in Player]: PlayerHolding };
 
-type Coordinate = [number][number];
+export type GameBoard = (Piece | null)[][];
 
-type Player = 'A' | 'B';
+export type Coordinate = [number, number];
 
-type PlayerHolding = { [P in Piece]: number };
-
-type PlayerHoldings = { [P in Player]: PlayerHolding };
-
-type GameState<Size extends number> = {
-  board: GameBoard<Size>;
+export type GameState = {
+  boardSize: number;
+  board: GameBoard;
   playerHoldings: PlayerHoldings;
+  actionQueue: GameAction[];
 } & ({ completed: false; nextTurn: Player } | { completed: true; winner: Player });
 
-type PlacePieceAction = { piece: Piece; location: Coordinate };
-type Action = { player: Player } & (
+export type PlacePieceAction = { piece: Piece; location: Coordinate };
+
+export type AdjacentPieceSet = { location: Coordinate; piece: Piece }[];
+export type GraduateAction = AdjacentPieceSet;
+
+export type GameAction = { player: Player } & (
   | ({ type: 'placePiece' } & PlacePieceAction)
-  | ({ type: 'bump' } & PlacePieceAction)
-  | { type: 'graduate'; pieces: Piece[] }
+  | ({ type: 'graduate' } & GraduateAction)
 );
+
+export type GameActionType = GameAction['type'];
