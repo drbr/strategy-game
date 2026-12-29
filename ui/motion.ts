@@ -1,6 +1,9 @@
 import { Coordinate, PieceType, Player } from '../GameModel';
 
-/** How long the computer waits before it starts to move */
+/**
+ * How long the computer waits before it starts to move. The Monte Carlo opponent spends this time
+ * searching, so it also gets stronger if this is longer.
+ */
 export const COMPUTER_THINKING_MS = 1500;
 /** How long the computer holds a piece over its square before dropping it */
 export const COMPUTER_HOLD_MS = 500;

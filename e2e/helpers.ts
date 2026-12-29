@@ -28,9 +28,13 @@ export async function openScenario(page: Page, scenario: string): Promise<void> 
   await page.goto(`/?scenario=${scenario}`);
 }
 
+export async function chooseOpponent(page: Page, name: string): Promise<void> {
+  await page.getByLabel('Opponent').selectOption(name);
+}
+
 /**
- * Makes the computer's choices predictable. A choice of 0 is its first valid action, and just under 1
- * is its last. This has to be called before opening the page.
+ * Makes the choices of the "Random" opponent predictable. A choice of 0 is its first valid action, and
+ * just under 1 is its last. This has to be called before opening the page.
  */
 export async function fixComputerChoice(page: Page, choice: number): Promise<void> {
   await page.addInitScript((value) => {

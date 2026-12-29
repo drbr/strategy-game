@@ -1,5 +1,4 @@
 import { CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
-import { chooseComputerAction } from '../ComputerPlayer';
 import {
   doNextAction,
   enqueueAction,
@@ -49,6 +48,7 @@ import {
   getGraduateMs,
   getSquareCenter,
 } from './motion';
+import { ChooseAction } from './opponents';
 import { PieceToken } from './PieceToken';
 import { COMPUTER, HUMAN } from './players';
 import { useDrag } from './useDrag';
@@ -70,7 +70,14 @@ const ANIMATION_STYLE = {
  * The next action in the state's queue is what's being animated. When its animation is done, the
  * action is applied.
  */
-export function Game({ initialState }: { initialState: GameState }) {
+export function Game({
+  initialState,
+  chooseAction,
+}: {
+  initialState: GameState;
+  /** How the computer decides what to do. It can change in the middle of the game. */
+  chooseAction: ChooseAction;
+}) {
   const [game, setGame] = useState(initialState);
   const [selected, setSelected] = useState<PieceType | null>(null);
   const [hovered, setHovered] = useState<Spot | null>(null);
@@ -112,12 +119,18 @@ export function Game({ initialState }: { initialState: GameState }) {
           : getGraduateDuration(game, action.player, getGraduating(action), squaresRef.current);
       schedule(duration, finishAction);
     } else if (game.nextTurn === COMPUTER) {
-      schedule(COMPUTER_THINKING_MS, () =>
-        setGame(enqueueAction(game, chooseComputerAction(game))),
-      );
+      const thinking = new AbortController();
+      const minimumWait = new Promise<void>((resolve) => schedule(COMPUTER_THINKING_MS, resolve));
+      void Promise.all([chooseAction(game, thinking.signal), minimumWait]).then(([chosen]) => {
+        if (!thinking.signal.aborted) setGame(enqueueAction(game, chosen));
+      });
+      return () => {
+        thinking.abort();
+        timers.forEach((timer) => window.clearTimeout(timer));
+      };
     }
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [game, action]);
+  }, [game, action, chooseAction]);
 
   const isValidPlacement = useCallback(
     (pieceType: PieceType, location: Coordinate) =>

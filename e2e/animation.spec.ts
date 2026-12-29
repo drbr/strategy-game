@@ -18,6 +18,7 @@ import {
 import {
   clickAt,
   expect,
+  chooseOpponent,
   fixComputerChoice,
   getCenter,
   getGraduateButton,
@@ -111,6 +112,7 @@ test.describe("the computer's turn", () => {
     test(`has the right timing (choice ${choice})`, async ({ page }) => {
       await fixComputerChoice(page, choice);
       await openScenario(page, 'bumps');
+      await chooseOpponent(page, 'Random');
       const recording = recordComputerTurn(page);
       await getStack(page, 'You', 'small').click();
       await getSquare(page, 5, 3).click();
@@ -130,6 +132,7 @@ test.describe("the computer's turn", () => {
     for (const choice of [0, 0.99]) {
       await fixComputerChoice(page, choice);
       await openNewGame(page);
+      await chooseOpponent(page, 'Random');
       await getStack(page, 'You', 'small').click();
       await getSquare(page, 3, 2).click();
       await page.locator('.is-moving-play').waitFor();

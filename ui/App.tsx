@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { getInitialGameState } from '../GameActions';
 import { Game } from './Game';
+import { DEFAULT_OPPONENT, OPPONENTS } from './opponents';
 import { SCENARIOS } from './scenarios';
 
 /** Null if the URL doesn't have a scenario, not even an unknown one */
@@ -22,6 +23,7 @@ export function App() {
   const [scenario, setScenario] = useState(getScenarioFromUrl);
   /** The menu is for trying things out, so it's hidden unless the URL has a scenario */
   const [hasMenu, setHasMenu] = useState(() => getScenarioParam() !== null);
+  const [opponent, setOpponent] = useState(DEFAULT_OPPONENT);
   const [gameNumber, setGameNumber] = useState(0);
   const [initialState, setInitialState] = useState(() => createGame(scenario));
 
@@ -43,6 +45,16 @@ export function App() {
   return (
     <>
       <header>
+        <label>
+          Opponent{' '}
+          <select value={opponent} onChange={(event) => setOpponent(event.target.value)}>
+            {Object.entries(OPPONENTS).map(([key, { name }]) => (
+              <option key={key} value={key}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
         {hasMenu && (
           <label>
             Start from{' '}
@@ -64,7 +76,11 @@ export function App() {
         </button>
       </header>
       {/* A new key discards everything from the previous game */}
-      <Game key={gameNumber} initialState={initialState} />
+      <Game
+        key={gameNumber}
+        initialState={initialState}
+        chooseAction={OPPONENTS[opponent]!.chooseAction}
+      />
     </>
   );
 }

@@ -1,6 +1,8 @@
 import { PIECE_COUNT } from '../Defaults';
+import { COMPUTER_THINKING_MS } from '../ui/motion';
 import { SCENARIOS } from '../ui/scenarios';
 import {
+  chooseOpponent,
   clickAt,
   dragAndDrop,
   dragOver,
@@ -57,6 +59,40 @@ test.describe('scenarios', () => {
     await expect(page).toHaveURL('/?scenario=bumps');
     await expect(page.getByRole('button', { name: 'Restart' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'New Game' })).toHaveCount(0);
+  });
+});
+
+test.describe('opponents', () => {
+  for (const name of ['Random', 'Monte Carlo Tree Search']) {
+    test(`${name} plays, and is still chosen in the next game`, async ({ page }) => {
+      await openNewGame(page);
+      await chooseOpponent(page, name);
+      await dragAndDrop(page, 'small', 2, 2);
+      await expectCount(page, 'Computer', 'small', PIECE_COUNT - 1);
+      await expectStatus(page, /^Your turn/);
+      await page.getByRole('button', { name: 'New Game' }).click();
+      await expect(page.getByLabel('Opponent').locator('option:checked')).toHaveText(name);
+    });
+  }
+
+  test('can be changed, or the game restarted, while the computer is thinking', async ({ page }) => {
+    await openNewGame(page);
+    await dragAndDrop(page, 'small', 2, 2);
+    await expectStatus(page, /thinking/);
+    await chooseOpponent(page, 'Random');
+    await chooseOpponent(page, 'Monte Carlo Tree Search');
+    await expectCount(page, 'Computer', 'small', PIECE_COUNT - 1);
+    await expectStatus(page, /^Your turn/);
+
+    await dragAndDrop(page, 'small', 5, 5);
+    await expectStatus(page, /thinking/);
+    await page.getByRole('button', { name: 'New Game' }).click();
+    await expectStatus(page, /^Your turn/);
+    // The computer must not play in the new game what it was thinking about in the old one
+    await page.waitForTimeout(COMPUTER_THINKING_MS + 500);
+    await expectCount(page, 'Computer', 'small', PIECE_COUNT);
+    await dragAndDrop(page, 'small', 2, 2);
+    await expectCount(page, 'Computer', 'small', PIECE_COUNT - 1);
   });
 });
 
