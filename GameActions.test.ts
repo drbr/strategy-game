@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WINNING_ROW_SIZE } from './Defaults';
 import {
+  doNextAction,
   enqueueAction,
   getAdacentPieceLinesOnBoard,
   getInitialGameState,
@@ -10,19 +11,24 @@ import {
 } from './GameActions';
 import { Coordinate, GameAction, GameState, Piece, Player } from './GameModel';
 
-const PIECES: Record<string, Piece | null> = {
+const PIECES = {
   '.': null,
   a: { type: 'small', owner: 'A' },
   A: { type: 'large', owner: 'A' },
   b: { type: 'small', owner: 'B' },
   B: { type: 'large', owner: 'B' },
-};
+} satisfies Record<string, Piece | null>;
+
+function pieceFromChar(char: string): Piece | null {
+  if (!(char in PIECES)) throw new Error(`Unknown piece character: ${char}`);
+  return PIECES[char as keyof typeof PIECES];
+}
 
 /** Each string is `board[x]`; lowercase is a small piece, uppercase is large, "." is empty. */
 function gameWithBoard(...rows: string[]): GameState {
   return {
     boardSize: rows.length,
-    board: rows.map((row) => [...row].map((char) => PIECES[char])),
+    board: rows.map((row) => [...row].map(pieceFromChar)),
     playerHoldings: { A: { small: 0, large: 0 }, B: { small: 0, large: 0 } },
     actionQueue: [],
     completed: false,
@@ -62,7 +68,7 @@ describe('getInitialGameState', () => {
       [null, null, null],
     ]);
 
-    board[0][1] = PIECES.a;
+    board[0]![1] = PIECES.a;
     expect(board).toEqual([
       [null, PIECES.a, null],
       [null, null, null],
@@ -97,7 +103,7 @@ describe('enqueueAction', () => {
   });
 });
 
-describe('getAdjacentPieces', () => {
+describe('getAdacentPieceLinesOnBoard', () => {
   it.each([
     { name: 'along y', rows: ['aaa', '...', '...'], line: coords([0, 0], [0, 1], [0, 2]) },
     { name: 'along x', rows: ['a..', 'a..', 'a..'], line: coords([0, 0], [1, 0], [2, 0]) },
@@ -108,12 +114,12 @@ describe('getAdjacentPieces', () => {
       line: coords([0, 2], [1, 1], [2, 0]),
     },
   ])('finds a line $name', ({ rows, line }) => {
-    expect(getAdacentPieceLinesOnBoard(gameWithBoard(...rows), 'A', 3)).toEqual([line]);
+    expect(getAdacentPieceLinesOnBoard(gameWithBoard(...rows), 'A')).toEqual([line]);
   });
 
   it('returns overlapping lines separately', () => {
     const game = gameWithBoard('aaaa', '....', '....', '....');
-    expect(getAdacentPieceLinesOnBoard(game, 'A', 3)).toEqual([
+    expect(getAdacentPieceLinesOnBoard(game, 'A')).toEqual([
       coords([0, 0], [0, 1], [0, 2]),
       coords([0, 1], [0, 2], [0, 3]),
     ]);
@@ -121,31 +127,33 @@ describe('getAdjacentPieces', () => {
 
   it('finds every line on a full board', () => {
     // 8 along each axis, and 4 on each diagonal
-    expect(getAdacentPieceLinesOnBoard(FULL_BOARD, 'A', 3)).toHaveLength(24);
+    expect(getAdacentPieceLinesOnBoard(FULL_BOARD, 'A')).toHaveLength(24);
   });
 
   it("does not match lines broken by a gap or an opponent's piece", () => {
-    expect(getAdacentPieceLinesOnBoard(gameWithBoard('aba', '...', 'a.a'), 'A', 3)).toEqual([]);
+    expect(getAdacentPieceLinesOnBoard(gameWithBoard('aba', '...', 'a.a'), 'A')).toEqual([]);
   });
 
   it('only returns lines owned by the given player', () => {
     const game = gameWithBoard('aaa', '...', 'bbb');
-    expect(getAdacentPieceLinesOnBoard(game, 'B', 3)).toEqual([coords([2, 0], [2, 1], [2, 2])]);
+    expect(getAdacentPieceLinesOnBoard(game, 'B')).toEqual([coords([2, 0], [2, 1], [2, 2])]);
   });
 
   it('matches lines that mix small and large pieces', () => {
     const game = gameWithBoard('aAa', '...', '...');
-    expect(getAdacentPieceLinesOnBoard(game, 'A', 3)).toEqual([coords([0, 0], [0, 1], [0, 2])]);
+    expect(getAdacentPieceLinesOnBoard(game, 'A')).toEqual([coords([0, 0], [0, 1], [0, 2])]);
   });
 
-  it.each([0, 1, 5])('returns nothing for size %i on a 4x4 board', (size) => {
-    expect(getAdacentPieceLinesOnBoard(FULL_BOARD, 'A', size)).toEqual([]);
+  it('returns nothing on a board smaller than the winning row size', () => {
+    const size = WINNING_ROW_SIZE - 1;
+    const game = gameWithBoard(...Array.from({ length: size }, () => 'a'.repeat(size)));
+    expect(getAdacentPieceLinesOnBoard(game, 'A')).toEqual([]);
   });
 });
 
 describe('validateAdjacentPieces', () => {
-  it('accepts every line found by getAdjacentPieces', () => {
-    for (const line of getAdacentPieceLinesOnBoard(FULL_BOARD, 'A', 3)) {
+  it('accepts every line found by getAdacentPieceLinesOnBoard', () => {
+    for (const line of getAdacentPieceLinesOnBoard(FULL_BOARD, 'A')) {
       expect(validateAdjacentPieces(FULL_BOARD, line)).toEqual({ player: 'A', small: 3, large: 0 });
     }
   });
@@ -275,7 +283,7 @@ describe('isGraduateActionValid', () => {
 
   it('rejects the right number of pieces if they are not a line', () => {
     const game = gameWithRow('a'.repeat(SIZE + 1));
-    game.board[1][SIZE] = PIECES.a;
+    game.board[1]![SIZE] = PIECES.a;
     const pieces = [...rowOf(SIZE - 1), { x: 1, y: SIZE }];
     expect(canGraduate(game, 'A', pieces)).toBe(false);
   });
@@ -290,8 +298,13 @@ describe('isGraduateActionValid', () => {
   });
 });
 
-// placePiece and graduate don't have implementations yet, so doAction can't run
-describe('doAction', () => {
+describe('doNextAction', () => {
+  it('returns the game unchanged when the queue is empty', () => {
+    const game = getInitialGameState(3, 8);
+    expect(doNextAction(game)).toBe(game);
+  });
+
+  // placePiece and graduate don't have implementations yet
   it.todo('performs a placePiece action');
   it.todo('performs a graduate action');
 });

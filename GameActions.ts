@@ -31,7 +31,7 @@ function isLocationOnBoard(game: GameState, location: Coordinate): boolean {
 function getPieceAtLocation(game: GameState, location: Coordinate): Piece | null {
   if (!isLocationOnBoard(game, location)) return null;
   const { x, y } = location;
-  return game.board[x][y];
+  return game.board[x]?.[y] ?? null;
 }
 
 /**
@@ -88,12 +88,11 @@ export function validateAdjacentPieces(
   game: GameState,
   coords: Coordinate[],
 ): ({ player: Player } & PieceInventory) | false {
-  if (coords.length === 0) return false;
+  const [firstLocation] = coords;
+  if (!firstLocation) return false;
 
-  const firstPiece = getPieceAtLocation(game, coords[0]);
-  if (!firstPiece) {
-    return false;
-  }
+  const firstPiece = getPieceAtLocation(game, firstLocation);
+  if (!firstPiece) return false;
 
   const counts: PieceInventory = { small: 0, large: 0 };
 
@@ -106,9 +105,10 @@ export function validateAdjacentPieces(
   // Sorting by x, then y, means that the step between neighbors is always one of LINE_DIRECTIONS
   const locations = [...coords].sort((a, b) => a.x - b.x || a.y - b.y);
   const isLine = LINE_DIRECTIONS.some(({ x: dx, y: dy }) =>
-    locations.every(
-      ({ x, y }, i) => x === locations[0].x + i * dx && y === locations[0].y + i * dy,
-    ),
+    locations.every(({ x, y }, i) => {
+      const previous = locations[i - 1];
+      return !previous || (x === previous.x + dx && y === previous.y + dy);
+    }),
   );
   if (!isLine) return false;
 
@@ -144,6 +144,8 @@ export function isGraduateActionValid(
 
 export function doNextAction(game: GameState): GameState {
   const [action, ...actionQueue] = game.actionQueue;
+  if (!action) return game;
+
   const gameWithDequeued = { ...game, actionQueue };
   switch (action.type) {
     case 'placePiece':
@@ -151,12 +153,17 @@ export function doNextAction(game: GameState): GameState {
     case 'graduate':
       return graduate(gameWithDequeued, action);
     default:
-      assertUnreachable(action);
+      return assertUnreachable(action);
   }
 }
 
-function placePiece(game: GameState, action: GameAction & { type: 'placePiece' }): GameState;
-function graduate(game: GameState, action: GameAction & { type: 'graduate' }): GameState;
+function placePiece(game: GameState, action: GameAction & { type: 'placePiece' }): GameState {
+  throw new Error('placePiece is not implemented');
+}
+
+function graduate(game: GameState, action: GameAction & { type: 'graduate' }): GameState {
+  throw new Error('graduate is not implemented');
+}
 
 /*
 Order of a move:
