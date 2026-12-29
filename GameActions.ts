@@ -1,4 +1,5 @@
-import { AdjacentPieceSet, Coordinate, GameAction, GameState, Piece, Player } from './GameModel';
+import { WINNING_ROW_SIZE } from './Defaults';
+import { Coordinate, GameAction, GameState, Piece, Player, PieceInventory } from './GameModel';
 import { assertUnreachable } from './utils';
 
 export function getInitialGameState(boardSize: number, pieceCount: number): GameState {
@@ -23,14 +24,14 @@ export function enqueueAction(game: GameState, action: GameAction): GameState {
 }
 
 function isLocationOnBoard(game: GameState, location: Coordinate): boolean {
-  const [x, y] = location;
+  const { x, y } = location;
   return x >= 0 && x < game.boardSize && y >= 0 && y < game.boardSize;
 }
 
-function isLocationOccupied(game: GameState, location: Coordinate): boolean {
-  const [x, y] = location;
-  const pieceAtLocation = game.board[x][y];
-  return pieceAtLocation !== null;
+function getPieceAtLocation(game: GameState, location: Coordinate): Piece | null {
+  if (!isLocationOnBoard(game, location)) return null;
+  const { x, y } = location;
+  return game.board[x][y];
 }
 
 /**
@@ -38,36 +39,37 @@ function isLocationOccupied(game: GameState, location: Coordinate): boolean {
  * reverse direction
  */
 const LINE_DIRECTIONS: Coordinate[] = [
-  [1, 0],
-  [0, 1],
-  [1, 1],
-  [1, -1],
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+  { x: 1, y: 1 },
+  { x: 1, y: -1 },
 ];
 
 /** All 8 directions around a piece, for bumping */
 const BUMP_DIRECTIONS: Coordinate[] = [
   ...LINE_DIRECTIONS,
-  ...LINE_DIRECTIONS.map<Coordinate>(([x, y]) => [-x, -y]),
+  ...LINE_DIRECTIONS.map<Coordinate>(({ x, y }) => ({ x: -x, y: -y })),
 ];
 
 /**
- * Returns all the rows/colums/diagonals of size `size` of pieces owned by `player`.
+ * Returns all the rows/colums/diagonals of length WINNING_ROW_SIZE of pieces
+ * owned by the given player.
  */
-export function getAdjacentPieces(game: GameState, player: Player, size: number): AdjacentPieceSet[] {
+export function getAdacentPieceLinesOnBoard(game: GameState, player: Player): Coordinate[][] {
+  const size = WINNING_ROW_SIZE;
   if (size < 2 || size > game.boardSize) return [];
 
-  const results: AdjacentPieceSet[] = [];
+  const results: Coordinate[][] = [];
 
   for (let x = 0; x < game.boardSize; x++) {
     for (let y = 0; y < game.boardSize; y++) {
-      for (const [dx, dy] of LINE_DIRECTIONS) {
-        const line: AdjacentPieceSet = [];
+      for (const { x: dx, y: dy } of LINE_DIRECTIONS) {
+        const line: Coordinate[] = [];
         for (let i = 0; i < size; i++) {
-          const location: Coordinate = [x + i * dx, y + i * dy];
-          if (!isLocationOnBoard(game, location)) break;
-          const piece = game.board[location[0]][location[1]];
+          const location: Coordinate = { x: x + i * dx, y: y + i * dy };
+          const piece = getPieceAtLocation(game, location);
           if (piece?.owner !== player) break;
-          line.push({ location, piece });
+          line.push(location);
         }
         if (line.length === size) results.push(line);
       }
@@ -76,10 +78,41 @@ export function getAdjacentPieces(game: GameState, player: Player, size: number)
   return results;
 }
 
-function validateAdjacentPieces(game: GameState, apSet: AdjacentPieceSet): { player: Player, [P in PieceType]: number } | false {
-  // make sure the adjacent piece set is actually adjacent, all owned by the same player
-  // If so, return the number of pieces of each type in it and the player who owns it
-  // If not, return false
+/**
+ * Verifies that a set of locations is an unbroken row/column/diagonal of adjacent pieces all owned
+ * by the same player. The pieces may be given in any order.
+ *
+ * Returns the owner and the number of pieces of each type, or `false` if the set is not valid.
+ */
+export function validateAdjacentPieces(
+  game: GameState,
+  coords: Coordinate[],
+): ({ player: Player } & PieceInventory) | false {
+  if (coords.length === 0) return false;
+
+  const firstPiece = getPieceAtLocation(game, coords[0]);
+  if (!firstPiece) {
+    return false;
+  }
+
+  const counts: PieceInventory = { small: 0, large: 0 };
+
+  for (const location of coords) {
+    const boardPiece = getPieceAtLocation(game, location);
+    if (boardPiece?.owner !== firstPiece.owner) return false;
+    counts[boardPiece.type]++;
+  }
+
+  // Sorting by x, then y, means that the step between neighbors is always one of LINE_DIRECTIONS
+  const locations = [...coords].sort((a, b) => a.x - b.x || a.y - b.y);
+  const isLine = LINE_DIRECTIONS.some(({ x: dx, y: dy }) =>
+    locations.every(
+      ({ x, y }, i) => x === locations[0].x + i * dx && y === locations[0].y + i * dy,
+    ),
+  );
+  if (!isLine) return false;
+
+  return { player: firstPiece.owner, ...counts };
 }
 
 export function isPlacePieceActionValid(
@@ -91,7 +124,7 @@ export function isPlacePieceActionValid(
   if (game.completed) return false;
   if (game.playerHoldings[player][piece.type] < 1) return false;
   if (!isLocationOnBoard(game, location)) return false;
-  if (isLocationOccupied(game, location)) return false;
+  if (getPieceAtLocation(game, location) !== null) return false;
 
   return true;
 }
@@ -100,23 +133,30 @@ export function isGraduateActionValid(
   game: GameState,
   action: GameAction & { type: 'graduate' },
 ): boolean {
-  const
-  // is adjacent piece set actually adjacent and owned by same player
-  // is there at least one small piece
+  if (game.completed) return false;
+  if (action.pieces.length !== WINNING_ROW_SIZE) return false;
+
+  const validated = validateAdjacentPieces(game, action.pieces);
+  if (!validated) return false;
+
+  return validated.player === action.player && validated.small > 0;
 }
 
-export function doAction(game: GameState, action: GameAction): GameState {
+export function doNextAction(game: GameState): GameState {
+  const [action, ...actionQueue] = game.actionQueue;
+  const gameWithDequeued = { ...game, actionQueue };
   switch (action.type) {
     case 'placePiece':
-      return placePiece(game, action);
+      return placePiece(gameWithDequeued, action);
     case 'graduate':
-      return game;
+      return graduate(gameWithDequeued, action);
     default:
       assertUnreachable(action);
   }
 }
 
 function placePiece(game: GameState, action: GameAction & { type: 'placePiece' }): GameState;
+function graduate(game: GameState, action: GameAction & { type: 'graduate' }): GameState;
 
 /*
 Order of a move:
