@@ -3,7 +3,7 @@ import { Bump } from '../GameActions';
 import { Coordinate, GameBoard, Piece } from '../GameModel';
 import { BoardPiece, Motion } from './BoardPiece';
 import { BumpArrows, BumpPreview } from './BumpArrows';
-import { Spot } from './graduation';
+import { Spot } from './upgrade';
 import { Point } from './motion';
 
 export function isSameLocation(a: Coordinate, b: Coordinate): boolean {
@@ -22,12 +22,12 @@ type Props = {
   isDragging: boolean;
   /** The square that a dragged piece would land on, if it can be played there */
   dropTarget: Coordinate | null;
-  /** Whether the player is choosing what to graduate */
+  /** Whether the player is choosing what to upgrade */
   isChoosing: boolean;
   highlighted: Coordinate[];
   /** The pieces that clicking would choose. These look different from the ones already chosen. */
   hoveredChoice: Coordinate[];
-  graduating: Coordinate[];
+  upgrading: Coordinate[];
   /** Whether to fade the pieces that aren't highlighted */
   isFocusedOnHighlighted: boolean;
   canClick: (location: Coordinate) => boolean;
@@ -38,7 +38,7 @@ type Props = {
 };
 
 export function Board(props: Props) {
-  const { board, placed, bumps, highlighted, graduating, dropTarget } = props;
+  const { board, placed, bumps, highlighted, upgrading, dropTarget } = props;
   const size = board.length;
   const includes = (locations: Coordinate[], location: Coordinate) =>
     locations.some((other) => isSameLocation(other, location));
@@ -100,8 +100,8 @@ export function Board(props: Props) {
               location={location}
               boardSize={size}
               motion={
-                includes(graduating, location)
-                  ? { type: 'graduate' }
+                includes(upgrading, location)
+                  ? { type: 'upgrade' }
                   : props.isBumping && bump && placed
                     ? getBumpMotion(bump, placed.location)
                     : null

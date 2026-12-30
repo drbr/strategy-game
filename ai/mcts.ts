@@ -163,7 +163,7 @@ export function search(game: FastGame, options: SearchOptions): SearchResult {
   /** `node` must be the last one on the path. */
   const getValueForPlayer = (node: number, player: number): number => {
     const value = rewards[node]! / visits[node]!;
-    // The same player can act twice in a row, when they have to choose what to graduate
+    // The same player can act twice in a row, when they have to choose what to upgrade
     return players[path.length - 2] === player ? value : 1 - value;
   };
 

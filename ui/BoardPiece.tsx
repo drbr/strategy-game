@@ -9,8 +9,8 @@ import {
   CELEBRATE_EASING,
   CELEBRATE_MS,
   FOCUS_MS,
-  GRADUATE_DELAY_MS,
-  GRADUATE_EASING,
+  UPGRADE_DELAY_MS,
+  UPGRADE_EASING,
   PLAY_EASING,
   Point,
   SHRINK_DELAY_MS,
@@ -22,7 +22,7 @@ import {
   getHoldingRect,
   getOffBoardCoordinate,
   getPlayMs,
-  getGraduateMs,
+  getUpgradeMs,
   getSquareCenter,
 } from './motion';
 import { PieceToken } from './PieceToken';
@@ -38,7 +38,7 @@ export type Motion =
   /** One square over. If that's off the board, it goes back to its holding as a dot. */
   | { type: 'bump'; dx: number; dy: number; isOffBoard: boolean }
   /** Turns into a large piece, then goes back to its holding */
-  | { type: 'graduate' };
+  | { type: 'upgrade' };
 
 type Props = {
   piece: Piece;
@@ -68,9 +68,9 @@ export function BoardPiece({ piece, location, boardSize, className, motion }: Pr
       className={motion ? `${className} is-moving is-moving-${motion.type}` : className}
       style={{ '--x': location.x, '--y': location.y } as CSSProperties}
     >
-      {motion?.type === 'graduate' && <span className="graduate-rings" />}
+      {motion?.type === 'upgrade' && <span className="upgrade-rings" />}
       <PieceToken piece={piece} />
-      {motion?.type === 'graduate' && piece.type === 'small' && (
+      {motion?.type === 'upgrade' && piece.type === 'small' && (
         <span className="grown">
           <PieceToken piece={{ ...piece, type: 'large' }} />
         </span>
@@ -90,7 +90,7 @@ function animate(
   const transformTo = ({ x, y }: Point, scale: number) =>
     `translate(${x - home.x}px, ${y - home.y}px) scale(${scale})`;
 
-  const holding = getHoldingRect(piece.owner, motion.type === 'graduate' ? 'large' : piece.type);
+  const holding = getHoldingRect(piece.owner, motion.type === 'upgrade' ? 'large' : piece.type);
   if (!holding) return [];
   const holdingCenter = getCenter(holding);
   const holdingScale = holding.width / squareSize;
@@ -148,7 +148,7 @@ function animate(
       ];
     }
 
-    case 'graduate': {
+    case 'upgrade': {
       const celebrated = { transform: 'scale(1.1)' };
       return [
         element.animate(
@@ -161,9 +161,9 @@ function animate(
           },
         ),
         element.animate([celebrated, inHolding], {
-          delay: GRADUATE_DELAY_MS,
-          duration: getGraduateMs(home, holdingCenter, squareSize),
-          easing: GRADUATE_EASING,
+          delay: UPGRADE_DELAY_MS,
+          duration: getUpgradeMs(home, holdingCenter, squareSize),
+          easing: UPGRADE_EASING,
           fill: 'forwards',
         }),
       ];

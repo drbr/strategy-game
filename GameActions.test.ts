@@ -7,8 +7,8 @@ import {
   getAllPiecesOnBoardForPlayer,
   getBumps,
   getInitialGameState,
-  isGraduateLineActionValid,
-  isGraduateSinglePieceActionValid,
+  isUpgradeLineActionValid,
+  isUpgradeSinglePieceActionValid,
   isPlacePieceActionValid,
   isPlayerWin,
   validateAdjacentPieceLine,
@@ -58,11 +58,11 @@ function completedGame(game: GameState): GameState {
   return { board, boardSize, playerHoldings, actionQueue, decision, completed: true, winner: 'A' };
 }
 
-/** The same game, but waiting for the current player to choose a graduation. */
+/** The same game, but waiting for the current player to choose an upgrade. */
 function decidingGame(game: GameState): GameState {
   return {
     ...game,
-    decision: { type: 'chooseGraduationCandidate', candidates: ['singlePiece'] },
+    decision: { type: 'chooseUpgradeCandidate', candidates: ['singlePiece'] },
   };
 }
 
@@ -102,7 +102,7 @@ describe('enqueueAction', () => {
     location: { x: 0, y: 0 },
   };
   const second: GameAction = {
-    type: 'graduateLine',
+    type: 'upgradeLine',
     player: 'B',
     pieces: coords([0, 0], [0, 1], [0, 2]),
   };
@@ -276,11 +276,11 @@ describe('isPlacePieceActionValid', () => {
   });
 });
 
-describe('isGraduateLineActionValid', () => {
+describe('isUpgradeLineActionValid', () => {
   const SIZE = WINNING_ROW_SIZE;
 
-  const canGraduate = (game: GameState, player: Player, pieces: Coordinate[]) =>
-    isGraduateLineActionValid(game, { type: 'graduateLine', player, pieces });
+  const canUpgrade = (game: GameState, player: Player, pieces: Coordinate[]) =>
+    isUpgradeLineActionValid(game, { type: 'upgradeLine', player, pieces });
 
   /** A board with `row` at x = 0, and every other space empty. */
   const gameWithRow = (row: string) =>
@@ -295,31 +295,31 @@ describe('isGraduateLineActionValid', () => {
     { name: 'one large piece, listed last', row: 'a'.repeat(SIZE - 1) + 'A' },
     { name: 'only one small piece', row: 'A'.repeat(SIZE - 1) + 'a' },
   ])('accepts a line with $name', ({ row }) => {
-    expect(canGraduate(gameWithRow(row), 'A', rowOf(SIZE))).toBe(true);
+    expect(canUpgrade(gameWithRow(row), 'A', rowOf(SIZE))).toBe(true);
   });
 
   it('rejects a line with no small pieces', () => {
-    expect(canGraduate(gameWithRow('A'.repeat(SIZE)), 'A', rowOf(SIZE))).toBe(false);
+    expect(canUpgrade(gameWithRow('A'.repeat(SIZE)), 'A', rowOf(SIZE))).toBe(false);
   });
 
   it('rejects a line owned by the other player', () => {
-    expect(canGraduate(gameWithRow('a'.repeat(SIZE)), 'B', rowOf(SIZE))).toBe(false);
+    expect(canUpgrade(gameWithRow('a'.repeat(SIZE)), 'B', rowOf(SIZE))).toBe(false);
   });
 
   it('rejects the right number of pieces if they are not a line', () => {
     const game = gameWithRow('a'.repeat(SIZE + 1));
     game.board[1]![SIZE] = PIECES.a;
     const pieces = [...rowOf(SIZE - 1), { x: 1, y: SIZE }];
-    expect(canGraduate(game, 'A', pieces)).toBe(false);
+    expect(canUpgrade(game, 'A', pieces)).toBe(false);
   });
 
   it.each([0, 1, SIZE - 1, SIZE + 1])('rejects a line of %i pieces', (length) => {
-    expect(canGraduate(gameWithRow('a'.repeat(SIZE + 1)), 'A', rowOf(length))).toBe(false);
+    expect(canUpgrade(gameWithRow('a'.repeat(SIZE + 1)), 'A', rowOf(length))).toBe(false);
   });
 
-  it('rejects any graduation once the game is over', () => {
+  it('rejects any upgrade once the game is over', () => {
     const game = completedGame(gameWithRow('a'.repeat(SIZE)));
-    expect(canGraduate(game, 'A', rowOf(SIZE))).toBe(false);
+    expect(canUpgrade(game, 'A', rowOf(SIZE))).toBe(false);
   });
 });
 
@@ -354,10 +354,10 @@ describe('getBumps', () => {
   });
 });
 
-describe('isGraduateSinglePieceActionValid', () => {
-  const canGraduate = (game: GameState, player: Player, x: number, y: number) =>
-    isGraduateSinglePieceActionValid(game, {
-      type: 'graduateSinglePiece',
+describe('isUpgradeSinglePieceActionValid', () => {
+  const canUpgrade = (game: GameState, player: Player, x: number, y: number) =>
+    isUpgradeSinglePieceActionValid(game, {
+      type: 'upgradeSinglePiece',
       player,
       singlePiece: { x, y },
     });
@@ -366,7 +366,7 @@ describe('isGraduateSinglePieceActionValid', () => {
     const pieces = getAllPiecesOnBoardForPlayer(ALL_ON_BOARD, 'A');
     expect(pieces).toHaveLength(PIECE_COUNT);
     for (const { location } of pieces) {
-      expect(canGraduate(ALL_ON_BOARD, 'A', location.x, location.y)).toBe(true);
+      expect(canUpgrade(ALL_ON_BOARD, 'A', location.x, location.y)).toBe(true);
     }
   });
 
@@ -375,15 +375,15 @@ describe('isGraduateSinglePieceActionValid', () => {
     { name: "the other player's piece", x: 4, y: 5 },
     { name: 'a location off the board', x: 6, y: 0 },
   ])('rejects $name', ({ x, y }) => {
-    expect(canGraduate(ALL_ON_BOARD, 'A', x, y)).toBe(false);
+    expect(canUpgrade(ALL_ON_BOARD, 'A', x, y)).toBe(false);
   });
 
   it('rejects a piece if not all of them are on the board', () => {
-    expect(canGraduate(ALL_ON_BOARD, 'B', 4, 5)).toBe(false);
+    expect(canUpgrade(ALL_ON_BOARD, 'B', 4, 5)).toBe(false);
   });
 
-  it('rejects any graduation once the game is over', () => {
-    expect(canGraduate(completedGame(ALL_ON_BOARD), 'A', 0, 0)).toBe(false);
+  it('rejects any upgrade once the game is over', () => {
+    expect(canUpgrade(completedGame(ALL_ON_BOARD), 'A', 0, 0)).toBe(false);
   });
 });
 
@@ -453,8 +453,8 @@ describe('doNextAction', () => {
 
   it.each<GameAction>([
     place('a', 1, 1),
-    { type: 'graduateLine', player: 'A', pieces: coords([2, 0], [2, 1], [2, 2]) },
-    { type: 'graduateSinglePiece', player: 'A', singlePiece: { x: 0, y: 0 } },
+    { type: 'upgradeLine', player: 'A', pieces: coords([2, 0], [2, 1], [2, 2]) },
+    { type: 'upgradeSinglePiece', player: 'A', singlePiece: { x: 0, y: 0 } },
   ])("throws if it is not the player's turn to do a $type action", (action) => {
     // Valid for any of these actions, as long as it's player A's turn
     const rows = ['a.a.a.', '......', 'aaa.a.', '......', 'a.....', '......'];
@@ -545,7 +545,7 @@ describe('doNextAction', () => {
     });
   });
 
-  describe('graduation', () => {
+  describe('upgrade', () => {
     /** Placing at (2, 0) bumps (2, 1) to complete the line (2, 2), (3, 2), (4, 2). */
     const ONE_LINE = gameWithHoldings('......', '......', '.a....', '..A...', '..a...', '......');
     /** The same, but the completed line is four long. */
@@ -553,26 +553,26 @@ describe('doNextAction', () => {
     const LINE = coords([2, 2], [3, 2], [4, 2]);
     const OTHER_LINE = coords([3, 2], [4, 2], [5, 2]);
 
-    it('graduates the only possible line as the next action, before ending the turn', () => {
+    it('upgrades the only possible line as the next action, before ending the turn', () => {
       const placed = run(ONE_LINE, place('a', 2, 0));
       expect(placed).toMatchObject({
         decision: null,
         nextTurn: 'A',
-        actionQueue: [{ type: 'graduateLine', player: 'A', pieces: LINE }],
+        actionQueue: [{ type: 'upgradeLine', player: 'A', pieces: LINE }],
       });
 
-      const graduated = doNextAction(placed);
-      expect(graduated).toMatchObject({ decision: null, nextTurn: 'B', actionQueue: [] });
-      expect(graduated.board).toEqual(
+      const upgraded = doNextAction(placed);
+      expect(upgraded).toMatchObject({ decision: null, nextTurn: 'B', actionQueue: [] });
+      expect(upgraded.board).toEqual(
         boardOf('......', '......', 'a.....', '......', '......', '......'),
       );
-      expect(graduated.playerHoldings.A).toEqual({ small: 0, large: 4 });
+      expect(upgraded.playerHoldings.A).toEqual({ small: 0, large: 4 });
     });
 
-    it('graduates before running actions that were already queued', () => {
+    it('upgrades before running actions that were already queued', () => {
       const next = place('b', 0, 5);
       const placed = doNextAction(enqueueAction(enqueueAction(ONE_LINE, place('a', 2, 0)), next));
-      expect(placed.actionQueue.map(({ type }) => type)).toEqual(['graduateLine', 'placePiece']);
+      expect(placed.actionQueue.map(({ type }) => type)).toEqual(['upgradeLine', 'placePiece']);
       expect(doNextAction(doNextAction(placed))).toMatchObject({ nextTurn: 'A', actionQueue: [] });
     });
 
@@ -585,7 +585,7 @@ describe('doNextAction', () => {
       expect(placed).toEqual(placedCopy);
     });
 
-    it("does not graduate the other player's line", () => {
+    it("does not upgrade the other player's line", () => {
       const game = gameWithHoldings('.....', '.....', '.b...', '..b..', '..b..');
       expect(run(game, place('a', 2, 0))).toMatchObject({
         decision: null,
@@ -600,13 +600,13 @@ describe('doNextAction', () => {
         nextTurn: 'A',
         actionQueue: [],
         decision: {
-          type: 'chooseGraduationCandidate',
+          type: 'chooseUpgradeCandidate',
           candidates: [{ pieces: LINE }, { pieces: OTHER_LINE }],
         },
       });
       expect(() => run(deciding, place('a', 0, 0))).toThrow('the placement is not valid');
 
-      const decided = run(deciding, { type: 'graduateLine', player: 'A', pieces: OTHER_LINE });
+      const decided = run(deciding, { type: 'upgradeLine', player: 'A', pieces: OTHER_LINE });
       expect(decided).toMatchObject({ decision: null, nextTurn: 'B' });
       expect(decided.board).toEqual(
         boardOf('......', '......', 'a.a...', '......', '......', '......'),
@@ -617,7 +617,7 @@ describe('doNextAction', () => {
       const game = run(TWO_LINES, place('a', 2, 0));
       game.board[0] = [PIECES.b, PIECES.b, PIECES.b, null, null, null];
       const pieces = coords([0, 0], [0, 1], [0, 2]);
-      expect(() => run(game, { type: 'graduateLine', player: 'B', pieces })).toThrow(
+      expect(() => run(game, { type: 'upgradeLine', player: 'B', pieces })).toThrow(
         "by player B: it is player A's turn",
       );
     });
@@ -632,7 +632,7 @@ describe('doNextAction', () => {
         expect(deciding).toMatchObject({
           nextTurn: 'A',
           actionQueue: [],
-          decision: { type: 'chooseGraduationCandidate', candidates: ['singlePiece'] },
+          decision: { type: 'chooseUpgradeCandidate', candidates: ['singlePiece'] },
         });
       });
 
@@ -640,7 +640,7 @@ describe('doNextAction', () => {
         { type: 'large', singlePiece: { x: 0, y: 0 } },
         { type: 'small', singlePiece: { x: 0, y: 2 } },
       ])('returns a $type piece to the holding as large', ({ singlePiece }) => {
-        const result = run(deciding, { type: 'graduateSinglePiece', player: 'A', singlePiece });
+        const result = run(deciding, { type: 'upgradeSinglePiece', player: 'A', singlePiece });
         expect(result).toMatchObject({ decision: null, nextTurn: 'B' });
         expect(result.board[singlePiece.x]?.[singlePiece.y]).toBeNull();
         expect(getAllPiecesOnBoardForPlayer(result, 'A')).toHaveLength(PIECE_COUNT - 1);
@@ -656,14 +656,14 @@ describe('doNextAction', () => {
       });
     });
 
-    it('throws if the graduation is not valid', () => {
+    it('throws if the upgrade is not valid', () => {
       const pieces = coords([2, 1], [3, 2], [4, 2]);
-      expect(() => run(ONE_LINE, { type: 'graduateLine', player: 'A', pieces })).toThrow(
-        'the line cannot be graduated',
+      expect(() => run(ONE_LINE, { type: 'upgradeLine', player: 'A', pieces })).toThrow(
+        'the line cannot be upgraded',
       );
       expect(() =>
-        run(ONE_LINE, { type: 'graduateSinglePiece', player: 'A', singlePiece: { x: 2, y: 1 } }),
-      ).toThrow('the piece cannot be graduated');
+        run(ONE_LINE, { type: 'upgradeSinglePiece', player: 'A', singlePiece: { x: 2, y: 1 } }),
+      ).toThrow('the piece cannot be upgraded');
     });
   });
 });

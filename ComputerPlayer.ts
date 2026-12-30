@@ -1,7 +1,7 @@
 import {
   getAllPiecesOnBoardForPlayer,
-  isGraduateLineActionValid,
-  isGraduateSinglePieceActionValid,
+  isUpgradeLineActionValid,
+  isUpgradeSinglePieceActionValid,
   isPlacePieceActionValid,
 } from './GameActions';
 import { GameAction, GameState, PieceType, Player } from './GameModel';
@@ -13,7 +13,7 @@ export function getValidActions(game: GameState): GameAction[] {
   if (game.completed) return [];
   const player = game.nextTurn;
   return game.decision
-    ? getGraduateActions(game, player, game.decision.candidates)
+    ? getUpgradeActions(game, player, game.decision.candidates)
     : getPlaceActions(game, player);
 }
 
@@ -28,19 +28,19 @@ function getPlaceActions(game: GameState, player: Player): GameAction[] {
   );
 }
 
-function getGraduateActions(
+function getUpgradeActions(
   game: GameState,
   player: Player,
   candidates: NonNullable<GameState['decision']>['candidates'],
 ): GameAction[] {
   return candidates.flatMap((candidate): GameAction[] => {
     if (candidate !== 'singlePiece') {
-      const action = { type: 'graduateLine', player, pieces: candidate.pieces } as const;
-      return isGraduateLineActionValid(game, action) ? [action] : [];
+      const action = { type: 'upgradeLine', player, pieces: candidate.pieces } as const;
+      return isUpgradeLineActionValid(game, action) ? [action] : [];
     }
     return getAllPiecesOnBoardForPlayer(game, player).flatMap(({ location }) => {
-      const action = { type: 'graduateSinglePiece', player, singlePiece: location } as const;
-      return isGraduateSinglePieceActionValid(game, action) ? [action] : [];
+      const action = { type: 'upgradeSinglePiece', player, singlePiece: location } as const;
+      return isUpgradeSinglePieceActionValid(game, action) ? [action] : [];
     });
   });
 }

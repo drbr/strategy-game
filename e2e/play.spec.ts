@@ -12,7 +12,7 @@ import {
   expectStatus,
   getArrows,
   getCenter,
-  getGraduateButton,
+  getUpgradeButton,
   getSquare,
   getStack,
   moveTo,
@@ -184,13 +184,13 @@ test.describe('placing a piece', () => {
   });
 });
 
-test.describe('graduating', () => {
+test.describe('upgrading', () => {
   test('one of two crossing lines', async ({ page }) => {
     await openScenario(page, 'choose-line');
-    await expect(getGraduateButton(page)).toBeDisabled();
+    await expect(getUpgradeButton(page)).toBeDisabled();
     await getSquare(page, 2, 4).click();
     await expect(page.locator('.square-highlighted')).toHaveCount(3);
-    await getGraduateButton(page).click();
+    await getUpgradeButton(page).click();
     await expectCount(page, 'You', 'large', 3);
   });
 
@@ -206,7 +206,7 @@ test.describe('graduating', () => {
     await getSquare(page, 3, 2).click();
     await expectSquares(page, 'square-highlighted', ['1,2', '2,2', '3,2']);
 
-    await getGraduateButton(page).click();
+    await getUpgradeButton(page).click();
     await expectCount(page, 'You', 'large', 3);
     await expect(getSquare(page, 0, 2)).toHaveAccessibleName(/small orange piece/);
     await expect(getSquare(page, 3, 2)).toHaveAccessibleName(/empty/);
@@ -217,7 +217,7 @@ test.describe('graduating', () => {
     await openScenario(page, 'choose-any');
     await getSquare(page, 2, 5).click();
     await expect(page.locator('.square-highlighted')).toHaveCount(1);
-    await getGraduateButton(page).click();
+    await getUpgradeButton(page).click();
     await expectCount(page, 'You', 'large', 1);
     await expect(getSquare(page, 2, 5)).toHaveAccessibleName(/empty/);
   });
@@ -254,7 +254,7 @@ test.describe('graduating', () => {
   test('hovering over four in a row shows the closest three', async ({ page }) => {
     await openScenario(page, 'four-in-a-row');
     await dragAndDrop(page, 'small', 2, 2);
-    await expectStatus(page, 'Choose what to graduate.');
+    await expectStatus(page, 'Choose what to upgrade.');
     for (const x of [0, 1, 2, 3]) {
       await pointAt(page, x, 2);
       const first = x < 2 ? 0 : 1;
@@ -309,14 +309,14 @@ test.describe('graduating', () => {
 
   test('a line, for the computer', async ({ page }) => {
     await openScenario(page, 'computer-chooses');
-    await expectStatus(page, 'The computer graduates a line.');
+    await expectStatus(page, 'The computer upgrades a line.');
     await expectCount(page, 'Computer', 'large', 3);
     await expectStatus(page, /^Your turn/);
   });
 
   test('a single piece, for the computer', async ({ page }) => {
-    await openScenario(page, 'computer-graduates-one');
-    await expectStatus(page, 'The computer graduates one piece.');
+    await openScenario(page, 'computer-upgrades-one');
+    await expectStatus(page, 'The computer upgrades one piece.');
     await expect(page.locator('.square-highlighted')).toHaveCount(1);
     await expectCount(page, 'Computer', 'large', 1);
     await expect(page.locator('.square-highlighted, .is-faded')).toHaveCount(0);
@@ -343,7 +343,7 @@ test.describe('finishing the game', () => {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 
-  test('a line can be graduated by touch', async ({ page }) => {
+  test('a line can be upgraded by touch', async ({ page }) => {
     await openScenario(page, 'choose-line');
     for (const expected of [
       ['2,2', '3,2', '4,2'],
@@ -355,8 +355,8 @@ test.describe('on a phone', () => {
       await expectSquares(page, 'square-highlighted', expected);
       await expectSquares(page, 'square-hovered', []);
     }
-    await expect(getGraduateButton(page)).toBeInViewport({ ratio: 1 });
-    await getGraduateButton(page).tap();
+    await expect(getUpgradeButton(page)).toBeInViewport({ ratio: 1 });
+    await getUpgradeButton(page).tap();
     await expectCount(page, 'You', 'large', 3);
   });
 

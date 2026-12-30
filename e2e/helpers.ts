@@ -70,8 +70,8 @@ export function getArrows(page: Page): Locator {
   return page.locator('.arrows:not(.is-leaving) .arrow');
 }
 
-export function getGraduateButton(page: Page): Locator {
-  return page.getByRole('button', { name: 'Graduate', exact: true });
+export function getUpgradeButton(page: Page): Locator {
+  return page.getByRole('button', { name: 'Upgrade', exact: true });
 }
 
 export async function getCenter(locator: Locator): Promise<Point> {

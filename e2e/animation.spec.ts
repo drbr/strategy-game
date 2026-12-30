@@ -8,8 +8,8 @@ import {
   COMPUTER_HOLD_MS,
   COMPUTER_THINKING_MS,
   FOCUS_MS,
-  GRADUATE_DELAY_MS,
-  GRADUATE_EASING,
+  UPGRADE_DELAY_MS,
+  UPGRADE_EASING,
   HIGHLIGHT_MS,
   SHRINK_DELAY_MS,
   SHRINK_EASING,
@@ -21,7 +21,7 @@ import {
   chooseOpponent,
   fixComputerChoice,
   getCenter,
-  getGraduateButton,
+  getUpgradeButton,
   getSquare,
   getStack,
   openNewGame,
@@ -199,18 +199,18 @@ test('squares of a line change color together, and always for the same time', as
   }
 });
 
-test.describe('graduating pieces', () => {
+test.describe('upgrading pieces', () => {
   test('go back to the holding at the same speed for any distance', async ({ page }) => {
     await openScenario(page, 'choose-line');
     await getSquare(page, 4, 2).click();
-    await getGraduateButton(page).click();
+    await getUpgradeButton(page).click();
 
     const holding = await getCenter(getStack(page, 'You', 'large').locator('[data-holding]'));
-    const pieces = await getAnimations(page, '.is-moving-graduate');
+    const pieces = await getAnimations(page, '.is-moving-upgrade');
     expect(pieces).toHaveLength(3);
     const speeds = pieces.map(({ timings, start, end }) => {
       const flight = timings.at(-1)!;
-      expect(flight).toMatchObject({ delay: GRADUATE_DELAY_MS, easing: GRADUATE_EASING });
+      expect(flight).toMatchObject({ delay: UPGRADE_DELAY_MS, easing: UPGRADE_EASING });
       expect(getDistance(end, holding)).toBeLessThan(1);
       return getDistance(start, end) / flight.duration;
     });
@@ -224,20 +224,20 @@ test.describe('graduating pieces', () => {
     test(`get bigger on their square first (${type})`, async ({ page }) => {
       await openScenario(page, 'choose-any');
       await getSquare(page, x, y).click();
-      await getGraduateButton(page).click();
+      await getUpgradeButton(page).click();
 
-      const piece = page.locator('.is-moving-graduate');
+      const piece = page.locator('.is-moving-upgrade');
       // Small pieces are covered by a large one that grows out of them
       await expect(piece.locator('.token-large')).toHaveCount(1);
-      await expect(piece.locator('.graduate-rings')).toHaveCount(1);
-      const [grow] = (await getAnimations(page, '.is-moving-graduate'))[0]!.timings;
+      await expect(piece.locator('.upgrade-rings')).toHaveCount(1);
+      const [grow] = (await getAnimations(page, '.is-moving-upgrade'))[0]!.timings;
       expect(grow!.delay).toBe(FOCUS_MS);
-      expect(grow!.delay + grow!.duration).toBeLessThanOrEqual(GRADUATE_DELAY_MS);
+      expect(grow!.delay + grow!.duration).toBeLessThanOrEqual(UPGRADE_DELAY_MS);
     });
   }
 
   test('fade into focus', async ({ page }) => {
-    await openScenario(page, 'computer-graduates-one');
+    await openScenario(page, 'computer-upgrades-one');
     const opacities = await page.evaluate(
       (focusMs) =>
         new Promise<number[]>((resolve) => {

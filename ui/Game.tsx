@@ -19,13 +19,13 @@ import {
 import { Board, classes, isSameLocation } from './Board';
 import { BumpPreview } from './BumpArrows';
 import {
-  GraduationChoice,
+  UpgradeChoice,
   Spot,
   getChoiceAt,
   getChoicesFor,
   getChosenPieces,
   isSameChoice,
-} from './graduation';
+} from './upgrade';
 import { Holding } from './Holding';
 import {
   ARC_DELAY_MS,
@@ -36,7 +36,7 @@ import {
   DROP_EASING,
   FOCUS_EASING,
   FOCUS_MS,
-  GRADUATE_DELAY_MS,
+  UPGRADE_DELAY_MS,
   HIGHLIGHT_MS,
   RING_EASING,
   getArc,
@@ -44,7 +44,7 @@ import {
   getHoldingRect,
   getOffBoardCoordinate,
   getPlayMs,
-  getGraduateMs,
+  getUpgradeMs,
   getSquareCenter,
 } from './motion';
 import { ChooseAction } from './opponents';
@@ -80,7 +80,7 @@ export function Game({
   const [game, setGame] = useState(initialState);
   const [selected, setSelected] = useState<PieceType | null>(null);
   const [hovered, setHovered] = useState<Spot | null>(null);
-  const [choice, setChoice] = useState<GraduationChoice | null>(null);
+  const [choice, setChoice] = useState<UpgradeChoice | null>(null);
   /** Whether they just clicked the hovered square, and haven't left it since then */
   const [isHoverDone, setIsHoverDone] = useState(false);
   /**
@@ -115,7 +115,7 @@ export function Game({
       const duration =
         action.type === 'placePiece'
           ? getBumpDuration(game, action, squaresRef.current)
-          : getGraduateDuration(game, action.player, getGraduating(action), squaresRef.current);
+          : getUpgradeDuration(game, action.player, getUpgrading(action), squaresRef.current);
       schedule(duration, finishAction);
     } else if (game.nextTurn === COMPUTER) {
       const thinking = new AbortController();
@@ -156,9 +156,9 @@ export function Game({
 
   const confirmChoice = () => {
     if (choice?.type === 'line') {
-      act({ type: 'graduateLine', player: HUMAN, pieces: choice.pieces });
+      act({ type: 'upgradeLine', player: HUMAN, pieces: choice.pieces });
     } else if (choice) {
-      act({ type: 'graduateSinglePiece', player: HUMAN, singlePiece: choice.location });
+      act({ type: 'upgradeSinglePiece', player: HUMAN, singlePiece: choice.location });
     }
   };
 
@@ -211,10 +211,10 @@ export function Game({
     return previewed && { origin: previewed.location, bumps: getBumps(game, previewed) };
   };
 
-  const graduating = getGraduating(action);
+  const upgrading = getUpgrading(action);
 
-  /** The pieces that are graduating, or that the human is about to graduate */
-  const focused = decision ? getChosenPieces(choice) : graduating;
+  /** The pieces that are upgrading, or that the human is about to upgrade */
+  const focused = decision ? getChosenPieces(choice) : upgrading;
   const hoveredChoice =
     decision && hovered && !isHoverDone
       ? getChoiceAt(decision.candidates, hovered, choice)
@@ -259,8 +259,8 @@ export function Game({
         isChoosing={decision !== null}
         highlighted={focused.length > 0 ? focused : getWinningPieces(game)}
         hoveredChoice={isSameChoice(hoveredChoice, choice) ? [] : getChosenPieces(hoveredChoice)}
-        graduating={graduating}
-        isFocusedOnHighlighted={graduating.length > 0}
+        upgrading={upgrading}
+        isFocusedOnHighlighted={upgrading.length > 0}
         canClick={canClickSquare}
         onClick={clickSquare}
         onHover={hover}
@@ -290,7 +290,7 @@ export function Game({
         </p>
         {decision && (
           <button type="button" className="primary" disabled={!choice} onClick={confirmChoice}>
-            Graduate
+            Upgrade
           </button>
         )}
       </div>
@@ -307,9 +307,9 @@ export function Game({
   );
 }
 
-function getGraduating(action: GameAction | undefined): Coordinate[] {
-  if (action?.type === 'graduateLine') return action.pieces;
-  return action?.type === 'graduateSinglePiece' ? [action.singlePiece] : [];
+function getUpgrading(action: GameAction | undefined): Coordinate[] {
+  if (action?.type === 'upgradeLine') return action.pieces;
+  return action?.type === 'upgradeSinglePiece' ? [action.singlePiece] : [];
 }
 
 type PlaceAction = PlacePieceAction & { player: Player };
@@ -327,21 +327,21 @@ function getPlayDuration(
   return getPlayMs(getCenter(holding), to, squares.width / game.boardSize);
 }
 
-/** How long until every graduating piece has arrived in the holding */
-function getGraduateDuration(
+/** How long until every upgrading piece has arrived in the holding */
+function getUpgradeDuration(
   game: GameState,
   player: Player,
-  graduating: Coordinate[],
+  upgrading: Coordinate[],
   squaresElement: HTMLElement | null,
 ): number {
   const holding = getHoldingRect(player, 'large');
   const squares = squaresElement?.getBoundingClientRect();
-  if (!holding || !squares) return GRADUATE_DELAY_MS;
-  const returnDurations = graduating.map((location) => {
+  if (!holding || !squares) return UPGRADE_DELAY_MS;
+  const returnDurations = upgrading.map((location) => {
     const from = getSquareCenter(squares, game.boardSize, location);
-    return getGraduateMs(from, getCenter(holding), squares.width / game.boardSize);
+    return getUpgradeMs(from, getCenter(holding), squares.width / game.boardSize);
   });
-  return GRADUATE_DELAY_MS + Math.max(0, ...returnDurations);
+  return UPGRADE_DELAY_MS + Math.max(0, ...returnDurations);
 }
 
 /** How long until every bumped piece has arrived, including back in the holdings */
@@ -386,13 +386,13 @@ function getStatus(game: GameState, hasSelection: boolean, hasOtherChoices: bool
   const action = game.actionQueue[0];
   const isHuman = game.nextTurn === HUMAN;
   if (action && action.type !== 'placePiece') {
-    const what = action.type === 'graduateLine' ? 'a line' : 'one piece';
-    return isHuman ? `You graduate ${what}!` : `The computer graduates ${what}.`;
+    const what = action.type === 'upgradeLine' ? 'a line' : 'one piece';
+    return isHuman ? `You upgrade ${what}!` : `The computer upgrades ${what}.`;
   }
   if (!isHuman) return action ? 'The computer plays.' : 'The computer is thinking…';
   if (action) return 'Bump!';
   if (hasOtherChoices) return 'Pick a piece again for other options.';
-  if (game.decision) return 'Choose what to graduate.';
+  if (game.decision) return 'Choose what to upgrade.';
   if (hasSelection) return 'Choose a square for your piece.';
   return 'Your turn. Drag a piece onto the board.';
 }

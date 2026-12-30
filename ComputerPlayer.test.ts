@@ -13,10 +13,10 @@ describe('getValidActions', () => {
     expect(getValidActions({ ...game, playerHoldings })).toHaveLength(2 * game.boardSize ** 2);
   });
 
-  it('includes only graduations while a decision is pending', () => {
+  it('includes only upgrades while a decision is pending', () => {
     const actions = getValidActions(SCENARIOS['choose-any']!.createGame());
     expect(new Set(actions.map(({ type }) => type))).toEqual(
-      new Set(['graduateLine', 'graduateSinglePiece']),
+      new Set(['upgradeLine', 'upgradeSinglePiece']),
     );
   });
 

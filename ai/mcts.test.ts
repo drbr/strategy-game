@@ -47,8 +47,8 @@ describe('search', () => {
     expect(canWinNow(next)).toBe(false);
   });
 
-  it.each(['choose-line', 'choose-any', 'computer-chooses', 'computer-graduates-one'])(
-    'chooses a valid graduation in %s',
+  it.each(['choose-line', 'choose-any', 'computer-chooses', 'computer-upgrades-one'])(
+    'chooses a valid upgrade in %s',
     (key) => {
       const game = SCENARIOS[key]!.createGame();
       const { action, value } = run(game, { simulations: 300 });

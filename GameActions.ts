@@ -219,9 +219,9 @@ export function isPlacePieceActionValid(
   return true;
 }
 
-export function isGraduateLineActionValid(
+export function isUpgradeLineActionValid(
   game: GameState,
-  action: GameAction & { type: 'graduateLine' },
+  action: GameAction & { type: 'upgradeLine' },
 ): boolean {
   if (game.completed) return false;
   if (action.pieces.length !== WINNING_ROW_SIZE) return false;
@@ -232,9 +232,9 @@ export function isGraduateLineActionValid(
   return validated.player === action.player && validated.small > 0;
 }
 
-export function isGraduateSinglePieceActionValid(
+export function isUpgradeSinglePieceActionValid(
   game: GameState,
-  action: GameAction & { type: 'graduateSinglePiece' },
+  action: GameAction & { type: 'upgradeSinglePiece' },
 ): boolean {
   if (game.completed) return false;
   if (getPieceAtLocation(game, action.singlePiece)?.owner !== action.player) return false;
@@ -261,12 +261,12 @@ export function isPlayerWin(game: GameState, player: Player): boolean {
 }
 
 /**
- * Returns the player's valid choices for graduation. `'singlePiece'` means that the player may
- * graduate any one of their pieces on the board (see `getAllPiecesOnBoardForPlayer`).
+ * Returns the player's valid choices of what to upgrade. `'singlePiece'` means that the player may
+ * upgrade any one of their pieces on the board (see `getAllPiecesOnBoardForPlayer`).
  */
-function getGraduationCandidates(game: GameState, player: Player): DecisionState['candidates'] {
+function getUpgradeCandidates(game: GameState, player: Player): DecisionState['candidates'] {
   const candidates: DecisionState['candidates'] = getAdacentPieceLinesOnBoard(game, player)
-    .filter((pieces) => isGraduateLineActionValid(game, { type: 'graduateLine', player, pieces }))
+    .filter((pieces) => isUpgradeLineActionValid(game, { type: 'upgradeLine', player, pieces }))
     .map((pieces) => ({ pieces }));
 
   if (getAllPiecesOnBoardForPlayer(game, player).length === PIECE_COUNT) {
@@ -296,10 +296,10 @@ export function doNextAction(game: GameState): GameState {
   switch (action.type) {
     case 'placePiece':
       return placePiece(gameWithDequeued, action);
-    case 'graduateLine':
-      return graduateLine(gameWithDequeued, action);
-    case 'graduateSinglePiece':
-      return graduateSinglePiece(gameWithDequeued, action);
+    case 'upgradeLine':
+      return upgradeLine(gameWithDequeued, action);
+    case 'upgradeSinglePiece':
+      return upgradeSinglePiece(gameWithDequeued, action);
     default:
       return assertUnreachable(action);
   }
@@ -325,11 +325,11 @@ function endTurn(game: GameState, player: Player): GameState {
 
 /**
  * Places a piece from the player's holding, bumps the pieces around it, and then checks for wins and
- * graduations. Throws if the action is not valid; the caller should have validated it already.
+ * upgrades. Throws if the action is not valid; the caller should have validated it already.
  *
- * It remains the player's turn until any graduation is done. If there is only one possible
- * graduation, it becomes the next action in the queue. If there are several, the game goes into the
- * "decision" state, and the caller must enqueue a graduate action with the player's choice.
+ * It remains the player's turn until any upgrade is done. If there is only one possible
+ * upgrade, it becomes the next action in the queue. If there are several, the game goes into the
+ * "decision" state, and the caller must enqueue an upgrade action with the player's choice.
  */
 function placePiece(game: GameState, action: GameAction & { type: 'placePiece' }): GameState {
   if (!isPlacePieceActionValid(game, action)) {
@@ -349,54 +349,54 @@ function placePiece(game: GameState, action: GameAction & { type: 'placePiece' }
   if (playerWins) return completeGame(result, player);
   if (otherPlayerWins) return completeGame(result, otherPlayer);
 
-  const candidates = getGraduationCandidates(result, player);
+  const candidates = getUpgradeCandidates(result, player);
   const [firstCandidate] = candidates;
   if (!firstCandidate) return endTurn(result, player);
 
   // 'singlePiece' is always a choice, because it allows any of the player's pieces
   if (candidates.length === 1 && firstCandidate !== 'singlePiece') {
-    const graduateAction: GameAction = { type: 'graduateLine', player, ...firstCandidate };
+    const upgradeAction: GameAction = { type: 'upgradeLine', player, ...firstCandidate };
     // This goes ahead of anything already queued, since it's part of the current turn
-    return { ...result, actionQueue: [graduateAction, ...result.actionQueue] };
+    return { ...result, actionQueue: [upgradeAction, ...result.actionQueue] };
   }
 
-  return { ...result, decision: { type: 'chooseGraduationCandidate', candidates } };
+  return { ...result, decision: { type: 'chooseUpgradeCandidate', candidates } };
 }
 
 /**
  * Removes a piece from the board and returns it to its owner's holding as a large piece, whichever
  * type it was before.
  */
-function graduatePiece(game: GameState, player: Player, location: Coordinate): GameState {
+function upgradePiece(game: GameState, player: Player, location: Coordinate): GameState {
   return adjustHolding(setPieceAtLocation(game, location, null), player, 'large', 1);
 }
 
 /**
- * Graduates every piece in a line, and ends the turn. Throws if the action is not valid.
+ * Upgrades every piece in a line, and ends the turn. Throws if the action is not valid.
  */
-function graduateLine(game: GameState, action: GameAction & { type: 'graduateLine' }): GameState {
-  if (!isGraduateLineActionValid(game, action)) {
-    throw rejectionError(action, 'the line cannot be graduated');
+function upgradeLine(game: GameState, action: GameAction & { type: 'upgradeLine' }): GameState {
+  if (!isUpgradeLineActionValid(game, action)) {
+    throw rejectionError(action, 'the line cannot be upgraded');
   }
   const { player, pieces } = action;
 
-  const graduated = pieces.reduce(
-    (result, location) => graduatePiece(result, player, location),
+  const upgraded = pieces.reduce(
+    (result, location) => upgradePiece(result, player, location),
     game,
   );
-  return endTurn(graduated, player);
+  return endTurn(upgraded, player);
 }
 
 /**
- * Graduates any one of the player's pieces, and ends the turn. This can happen only when all of the
+ * Upgrades any one of the player's pieces, and ends the turn. This can happen only when all of the
  * player's pieces are on the board. Throws if the action is not valid.
  */
-function graduateSinglePiece(
+function upgradeSinglePiece(
   game: GameState,
-  action: GameAction & { type: 'graduateSinglePiece' },
+  action: GameAction & { type: 'upgradeSinglePiece' },
 ): GameState {
-  if (!isGraduateSinglePieceActionValid(game, action)) {
-    throw rejectionError(action, 'the piece cannot be graduated');
+  if (!isUpgradeSinglePieceActionValid(game, action)) {
+    throw rejectionError(action, 'the piece cannot be upgraded');
   }
-  return endTurn(graduatePiece(game, action.player, action.singlePiece), action.player);
+  return endTurn(upgradePiece(game, action.player, action.singlePiece), action.player);
 }

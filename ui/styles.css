@@ -231,7 +231,7 @@ button:not(:disabled) {
 }
 
 /*
- * Everything that clicking would choose to graduate, even if some of it is already chosen. This
+ * Everything that clicking would choose to upgrade, even if some of it is already chosen. This
  * doesn't use :hover, because then the square under the mouse would change before the others.
  */
 .square.square-hovered {
@@ -285,9 +285,9 @@ button:not(:disabled) {
   animation: grow 450ms var(--celebrate-easing) var(--focus-ms) backwards;
 }
 
-/* Two rings that spread out from a graduating piece, one after the other */
-.graduate-rings::before,
-.graduate-rings::after {
+/* Two rings that spread out from an upgrading piece, one after the other */
+.upgrade-rings::before,
+.upgrade-rings::after {
   content: '';
   position: absolute;
   inset: 5%;
@@ -297,7 +297,7 @@ button:not(:disabled) {
   animation: ring 700ms var(--ring-easing) var(--focus-ms);
 }
 
-.graduate-rings::after {
+.upgrade-rings::after {
   animation-delay: calc(var(--focus-ms) + 300ms);
 }
 
@@ -393,8 +393,8 @@ button:not(:disabled) {
 
 @media (prefers-reduced-motion: reduce) {
   .board-piece,
-  .graduate-rings::before,
-  .graduate-rings::after {
+  .upgrade-rings::before,
+  .upgrade-rings::after {
     animation: none !important;
     transition: none;
   }

@@ -24,19 +24,19 @@ export const SHRINK_DELAY_MS = 100;
 export const SHRINK_MS = 200;
 /** When the dot starts to travel back to its holding, after it's bumped off the board */
 export const ARC_DELAY_MS = SHRINK_DELAY_MS + SHRINK_MS + 100;
-/** How long the board takes to fade its focus to the graduating pieces, before they change */
+/** How long the board takes to fade its focus to the upgrading pieces, before they change */
 export const FOCUS_MS = 300;
-/** Squares changing color while the human chooses what to graduate, both for hovering and choosing */
+/** Squares changing color while the human chooses what to upgrade, both for hovering and choosing */
 export const HIGHLIGHT_MS = 150;
-/** How long a piece is shown graduating on its square, before it moves */
+/** How long a piece is shown upgrading on its square, before it moves */
 export const CELEBRATE_MS = 800;
-/** When a graduating piece starts to travel back to its holding */
-export const GRADUATE_DELAY_MS = FOCUS_MS + CELEBRATE_MS;
+/** When an upgrading piece starts to travel back to its holding */
+export const UPGRADE_DELAY_MS = FOCUS_MS + CELEBRATE_MS;
 
 /** How fast the computer moves a piece from its holding to the board */
 const PLAY_SQUARES_PER_SECOND = 4;
-/** How fast graduated pieces go back to their holding */
-const GRADUATE_SQUARES_PER_SECOND = 14;
+/** How fast upgraded pieces go back to their holding */
+const UPGRADE_SQUARES_PER_SECOND = 14;
 /** How fast pieces that were bumped off the board go back to their holding */
 const ARC_SQUARES_PER_SECOND = 10;
 
@@ -52,14 +52,14 @@ export const BUMP_EASING = 'ease-in-out';
 export const SHRINK_EASING = 'ease-in-out';
 /** Dots going back to their holding */
 export const ARC_EASING = 'ease-in';
-/** The board fading its focus to the graduating pieces, and back. Also for `HIGHLIGHT_MS`. */
+/** The board fading its focus to the upgrading pieces, and back. Also for `HIGHLIGHT_MS`. */
 export const FOCUS_EASING = 'ease-in-out';
-/** Graduating pieces getting bigger on their square */
+/** Upgrading pieces getting bigger on their square */
 export const CELEBRATE_EASING = 'ease-in-out';
-/** The rings that spread out from graduating pieces */
+/** The rings that spread out from upgrading pieces */
 export const RING_EASING = 'ease-in-out';
-/** Graduated pieces going back to their holding */
-export const GRADUATE_EASING = 'ease-in';
+/** Upgraded pieces going back to their holding */
+export const UPGRADE_EASING = 'ease-in';
 
 const ARC_STEPS = 32;
 /** The width of the board's border, in squares. This matches `--border` in the CSS. */
@@ -102,8 +102,8 @@ export function getPlayMs(from: Point, to: Point, squareSize: number): number {
   return (getDistance(from, to) / squareSize / PLAY_SQUARES_PER_SECOND) * 1000;
 }
 
-export function getGraduateMs(from: Point, to: Point, squareSize: number): number {
-  return (getDistance(from, to) / squareSize / GRADUATE_SQUARES_PER_SECOND) * 1000;
+export function getUpgradeMs(from: Point, to: Point, squareSize: number): number {
+  return (getDistance(from, to) / squareSize / UPGRADE_SQUARES_PER_SECOND) * 1000;
 }
 
 /** Around a circle, from one angle to another. Angles are in radians. */

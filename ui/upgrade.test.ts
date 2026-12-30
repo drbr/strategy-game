@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Coordinate, DecisionState } from '../GameModel';
-import { GraduationChoice, SINGLE_PIECE_RADIUS, getChoiceAt } from './graduation';
+import { UpgradeChoice, SINGLE_PIECE_RADIUS, getChoiceAt } from './upgrade';
 
 const at = (x: number, y: number): Coordinate => ({ x, y });
 const row = [at(0, 2), at(1, 2), at(2, 2)];
@@ -12,7 +12,7 @@ function choose(
   lines: Coordinate[][],
   location: Coordinate,
   offset: Coordinate | null,
-  { single = false, current = null as GraduationChoice | null } = {},
+  { single = false, current = null as UpgradeChoice | null } = {},
 ) {
   const candidates: DecisionState['candidates'] = lines.map((pieces) => ({ pieces }));
   if (single) candidates.push('singlePiece');
@@ -80,7 +80,7 @@ describe('getChoiceAt', () => {
 
   test('goes through every choice for a piece, wherever it gets clicked', () => {
     for (const offset of [null, at(0, 0), at(-0.4, 0)]) {
-      let current: GraduationChoice | null = { type: 'line', pieces: row };
+      let current: UpgradeChoice | null = { type: 'line', pieces: row };
       const choices = [0, 1, 2].map(
         () => (current = choose([row, column], at(2, 2), offset, { single: true, current })),
       );
@@ -89,12 +89,12 @@ describe('getChoiceAt', () => {
   });
 
   test('stays the same for a piece with only one choice', () => {
-    const current: GraduationChoice = { type: 'line', pieces: row };
+    const current: UpgradeChoice = { type: 'line', pieces: row };
     expect(choose([row, column], at(0, 2), at(0, 0), { current })).toEqual(line(row));
   });
 
   test('goes by position for a piece that is not in the current choice', () => {
-    const current: GraduationChoice = { type: 'singlePiece', location: at(0, 2) };
+    const current: UpgradeChoice = { type: 'singlePiece', location: at(0, 2) };
     expect(choose([row, column], at(2, 2), at(0, 0.4), { single: true, current })).toEqual(
       line(column),
     );

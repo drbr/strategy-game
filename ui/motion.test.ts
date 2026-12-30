@@ -5,7 +5,7 @@ import {
   getArcPoints,
   getOffBoardCoordinate,
   getPlayMs,
-  getGraduateMs,
+  getUpgradeMs,
   getSquareCenter,
 } from './motion';
 
@@ -13,7 +13,7 @@ import {
 const SQUARES = { left: 100, top: 100, width: 60, height: 60 } as DOMRect;
 
 describe('travel times', () => {
-  it.each([getPlayMs, getGraduateMs])('$name is proportional to the distance', (getMs) => {
+  it.each([getPlayMs, getUpgradeMs])('$name is proportional to the distance', (getMs) => {
     const from = { x: 0, y: 0 };
     const near = getMs(from, { x: 30, y: 0 }, 10);
     expect(getMs(from, { x: 0, y: 90 }, 10)).toBeCloseTo(3 * near);

@@ -94,8 +94,8 @@ export const SCENARIOS: Record<string, Scenario> = {
         0,
       ),
   },
-  'computer-graduates-one': {
-    name: 'Computer graduates one piece',
+  'computer-upgrades-one': {
+    name: 'Computer upgrades one piece',
     createGame: () =>
       afterPlacing(
         drawGame(['b...b.', '.....a', 'b.b.b.', '......', 'b..B..', '.a...a'], { nextTurn: 'B' }),

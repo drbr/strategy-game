@@ -10,7 +10,7 @@ import { Coordinate, GameAction, GameState, PieceType, Player } from '../GameMod
  * - A player is 0 (A) or 1 (B).
  * - A piece is 1 + 2 * player, plus 1 if it's large. An empty square is 0.
  * - An action is an index into this list: placing a small piece on each square, placing a large piece
- *   on each square, graduating each line, graduating the single piece on each square.
+ *   on each square, upgrading each line, upgrading the single piece on each square.
  */
 
 export const ONGOING = -1;
@@ -40,7 +40,7 @@ const LINE_DIRECTIONS = [
 ] as const;
 const BUMP_DIRECTIONS = [...LINE_DIRECTIONS, ...LINE_DIRECTIONS.map(([dx, dy]) => [-dx, -dy] as const)];
 
-/** Every line that could be graduated, in the same order that GameActions finds them */
+/** Every line that could be upgraded, in the same order that GameActions finds them */
 const LINES: number[][] = SQUARES.flatMap((square) => {
   const { x, y } = getCoordinate(square);
   return LINE_DIRECTIONS.map(([dx, dy]) =>
@@ -76,7 +76,7 @@ export class FastGame {
   readonly placed = new Uint8Array(5);
   /** The player who acts next */
   turn = 0;
-  /** Whether they have to choose what to graduate, instead of placing a piece */
+  /** Whether they have to choose what to upgrade, instead of placing a piece */
   isChoosing = false;
   outcome: Outcome = ONGOING;
 
@@ -170,9 +170,9 @@ export class FastGame {
       const type = action < SQUARE_COUNT ? 0 : 1;
       this.place(type, action - type * SQUARE_COUNT);
     } else if (action < FIRST_SINGLE_ACTION) {
-      this.graduateLine(action - FIRST_LINE_ACTION);
+      this.upgradeLine(action - FIRST_LINE_ACTION);
     } else {
-      this.graduate(action - FIRST_SINGLE_ACTION);
+      this.upgrade(action - FIRST_SINGLE_ACTION);
       this.endTurn();
     }
   }
@@ -221,17 +221,17 @@ export class FastGame {
       }
     }
     if (count === PIECE_COUNT || lineCount > 1) this.isChoosing = true;
-    else if (lineCount === 1) this.graduateLine(foundLine);
+    else if (lineCount === 1) this.upgradeLine(foundLine);
     else this.endTurn();
   }
 
-  private graduateLine(line: number): void {
+  private upgradeLine(line: number): void {
     const squares = LINES[line]!;
-    for (let i = 0; i < squares.length; i++) this.graduate(squares[i]!);
+    for (let i = 0; i < squares.length; i++) this.upgrade(squares[i]!);
     this.endTurn();
   }
 
-  private graduate(square: number): void {
+  private upgrade(square: number): void {
     this.placed[this.board[square]!]!--;
     this.held[2 + 2 * this.turn]!++;
     this.board[square] = 0;
@@ -280,8 +280,8 @@ export function toGameAction(action: number, turn: number): GameAction {
   }
   if (action < FIRST_SINGLE_ACTION) {
     const pieces = LINES[action - FIRST_LINE_ACTION]!.map(getCoordinate);
-    return { type: 'graduateLine', player, pieces };
+    return { type: 'upgradeLine', player, pieces };
   }
   const singlePiece = getCoordinate(action - FIRST_SINGLE_ACTION);
-  return { type: 'graduateSinglePiece', player, singlePiece };
+  return { type: 'upgradeSinglePiece', player, singlePiece };
 }

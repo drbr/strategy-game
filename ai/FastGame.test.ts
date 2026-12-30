@@ -19,7 +19,7 @@ const sortActions = (actions: GameAction[]) => actions.map((action) => JSON.stri
 function comparePlaying(start: GameState, random: () => number, maxMoves: number) {
   let game = start;
   const fast = FastGame.from(start);
-  const seen = { graduations: 0, choices: 0, completed: false };
+  const seen = { upgrades: 0, choices: 0, completed: false };
 
   for (let i = 0; i < maxMoves && !game.completed; i++) {
     const actions = fast.getActions();
@@ -29,7 +29,7 @@ function comparePlaying(start: GameState, random: () => number, maxMoves: number
     const index = Math.floor(random() * actions.length);
     const action = gameActions[index]!;
     if (game.decision) seen.choices++;
-    if (action.type !== 'placePiece') seen.graduations++;
+    if (action.type !== 'placePiece') seen.upgrades++;
     game = play(game, action);
     fast.play(actions[index]!);
 
@@ -50,7 +50,7 @@ describe('FastGame', () => {
     // Make sure that the games were varied enough to mean something
     expect(games.every(({ completed }) => completed)).toBe(true);
     expect(games.some(({ choices }) => choices > 0)).toBe(true);
-    expect(games.some(({ graduations }) => graduations > 0)).toBe(true);
+    expect(games.some(({ upgrades }) => upgrades > 0)).toBe(true);
   });
 
   it.each(Object.keys(SCENARIOS))('has the same rules starting from %s', (key) => {

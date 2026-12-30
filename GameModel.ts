@@ -9,12 +9,12 @@ export type GameBoard = (Piece | null)[][];
 export type Coordinate = { x: number; y: number };
 
 export type PlacePieceAction = { pieceType: PieceType; location: Coordinate };
-export type GraduateLineAction = { pieces: Coordinate[] };
-export type GraduateSinglePieceAction = { singlePiece: Coordinate };
+export type UpgradeLineAction = { pieces: Coordinate[] };
+export type UpgradeSinglePieceAction = { singlePiece: Coordinate };
 export type GameAction = { player: Player } & (
   | ({ type: 'placePiece' } & PlacePieceAction)
-  | ({ type: 'graduateLine' } & GraduateLineAction)
-  | ({ type: 'graduateSinglePiece' } & GraduateSinglePieceAction)
+  | ({ type: 'upgradeLine' } & UpgradeLineAction)
+  | ({ type: 'upgradeSinglePiece' } & UpgradeSinglePieceAction)
 );
 export type GameActionType = GameAction['type'];
 
@@ -23,8 +23,8 @@ export type GameActionType = GameAction['type'];
  * all of their valid choices; 'singlePiece' means any one of their pieces on the board.
  */
 export type DecisionState = {
-  type: 'chooseGraduationCandidate';
-  candidates: (GraduateLineAction | 'singlePiece')[];
+  type: 'chooseUpgradeCandidate';
+  candidates: (UpgradeLineAction | 'singlePiece')[];
 };
 export type DecisionType = DecisionState['type'];
 

@@ -3,14 +3,14 @@ import { isSameLocation } from './Board';
 import { Point } from './motion';
 
 /**
- * When a piece can be graduated either in a line or by itself, this is how close to the middle of
+ * When a piece can be upgraded either in a line or by itself, this is how close to the middle of
  * its square the mouse has to be to choose only that piece, in squares. The rest of the square
  * chooses the line. This is slightly bigger than a small piece.
  */
 export const SINGLE_PIECE_RADIUS = 0.28;
 
-/** What the player has picked to graduate */
-export type GraduationChoice =
+/** What the player has picked to upgrade */
+export type UpgradeChoice =
   | { type: 'line'; pieces: Coordinate[] }
   | { type: 'singlePiece'; location: Coordinate };
 
@@ -36,8 +36,8 @@ export type Spot = {
 export function getChoiceAt(
   candidates: DecisionState['candidates'],
   { location, offset }: Spot,
-  current: GraduationChoice | null,
-): GraduationChoice | null {
+  current: UpgradeChoice | null,
+): UpgradeChoice | null {
   const choices = getChoicesFor(candidates, location);
   const currentIndex = choices.findIndex((choice) => isSameChoice(choice, current));
   if (currentIndex >= 0 || !offset) return choices[(currentIndex + 1) % choices.length] ?? null;
@@ -53,15 +53,15 @@ export function getChoiceAt(
 export function getChoicesFor(
   candidates: DecisionState['candidates'],
   location: Coordinate,
-): GraduationChoice[] {
-  return candidates.flatMap((candidate): GraduationChoice[] => {
+): UpgradeChoice[] {
+  return candidates.flatMap((candidate): UpgradeChoice[] => {
     if (candidate === 'singlePiece') return [{ type: 'singlePiece', location }];
     const isIncluded = candidate.pieces.some((piece) => isSameLocation(piece, location));
     return isIncluded ? [{ type: 'line', pieces: candidate.pieces }] : [];
   });
 }
 
-export function isSameChoice(a: GraduationChoice | null, b: GraduationChoice | null): boolean {
+export function isSameChoice(a: UpgradeChoice | null, b: UpgradeChoice | null): boolean {
   const piecesA = getChosenPieces(a);
   const piecesB = getChosenPieces(b);
   return (
@@ -71,7 +71,7 @@ export function isSameChoice(a: GraduationChoice | null, b: GraduationChoice | n
   );
 }
 
-export function getChosenPieces(choice: GraduationChoice | null): Coordinate[] {
+export function getChosenPieces(choice: UpgradeChoice | null): Coordinate[] {
   if (choice?.type === 'line') return choice.pieces;
   return choice ? [choice.location] : [];
 }
