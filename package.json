@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "publish": "scripts/publish.sh",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "typecheck": "tsc",
