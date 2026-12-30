@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { getInitialGameState } from '../GameActions';
 import { Game } from './Game';
+import { Instructions } from './Instructions';
 import { DEFAULT_OPPONENT, OPPONENTS } from './opponents';
 import { SCENARIOS } from './scenarios';
 
@@ -81,6 +82,7 @@ export function App() {
         initialState={initialState}
         chooseAction={OPPONENTS[opponent]!.chooseAction}
       />
+      <Instructions />
     </>
   );
 }

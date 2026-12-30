@@ -62,6 +62,17 @@ test.describe('scenarios', () => {
   });
 });
 
+test('the instructions are closed until you open them, and stay open in a new game', async ({ page }) => {
+  await openNewGame(page);
+  const text = page.locator('.instructions > div');
+  await expect(text).toBeHidden();
+  await page.getByText('Instructions', { exact: true }).click();
+  await expect(text).toBeVisible();
+  await expect(text).not.toBeEmpty();
+  await page.getByRole('button', { name: 'New Game' }).click();
+  await expect(text).toBeVisible();
+});
+
 test.describe('opponents', () => {
   for (const name of ['Random', 'Monte Carlo (easy)', 'Monte Carlo (hard)']) {
     test(`${name} plays, and is still chosen in the next game`, async ({ page }) => {

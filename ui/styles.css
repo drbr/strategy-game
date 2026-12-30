@@ -391,6 +391,22 @@ button:not(:disabled) {
   color: var(--ink-soft);
 }
 
+.instructions {
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  line-height: 1.5;
+}
+
+.instructions summary {
+  width: fit-content;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.instructions img {
+  max-width: 100%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .board-piece,
   .upgrade-rings::before,

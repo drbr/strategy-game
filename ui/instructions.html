@@ -1,0 +1,30 @@
+<h2>Object of the game</h2>
+You win the game if, at the end of your turn:
+<ol>
+  <li>you have a contiguous line of three large pieces (horizontal, vertical, or diagonal), or</li>
+  <li>
+    you have upgraded all of your pieces and they are all played on the board at the same time.
+  </li>
+</ol>
+<h2>Gameplay</h2>
+<p>
+  Each player starts with 8 small pieces. On your turn, place one piece onto an empty square. When
+  you place a piece, it bumps all adjacent pieces one square further away.
+</p>
+
+<ul>
+  <li>Adjacent pieces whose bump destination are already occupied do not get bumped.</li>
+  <li>Pieces bumped off the edge of the board get returned to their owner's inventory.</li>
+  <li>If you place a small piece, adjacent large pieces do not get bumped.</li>
+</ul>
+<h2>Upgrading pieces</h2>
+<p>
+  If at the end of your turn you have three pieces in a contiguous line (horizontal, vertical, or
+  diagonal), and some of them are small pieces, all three of those pieces get removed from the
+  board, upgraded to large pieces, and returned to your inventory.
+</p>
+<p>
+  In addition, if at the end of your turn you've played all of your pieces, you must choose one
+  piece to take back into your inventory. If you choose a small piece, it also gets upgraded to a
+  large piece.
+</p>
